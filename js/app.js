@@ -85,6 +85,7 @@ function loadData() {
   // Chống lặp: những cặp/từ đã chơi. Chơi hết cả kho mới quay vòng lại.
   D.usedPairs = Store.get('usedPairs', []);
   D.usedWords = Store.get('usedWords', []);
+  D.usedLocations = Store.get('usedLocations', []);
   D.huTeams = Store.get('huTeams', null);
   save('session');
 }
@@ -100,7 +101,8 @@ function addHistory(entry) {
 
 // Ván đang chơi dở (để mở lại app vẫn chơi tiếp được)
 const Current = {
-  save(game, screen, arg) { Store.set('current', { game, screen, arg, state: game === 'uc' ? UC : HU }); },
+  save(game, screen, arg) { Store.set('current', { game, screen, arg, state: Current.state(game) }); },
+  state(game) { return { uc: () => UC, hu: () => HU, on: () => ON, spy: () => SP }[game](); },
   get() { return Store.get('current', null); },
   clear() { Store.del('current'); },
 };
@@ -147,6 +149,39 @@ const Wake = {
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Wake.want) Wake.on(); });
 document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
+
+// Giọng đọc quản trò: dùng giọng có sẵn trên máy (speechSynthesis), không cần mạng
+const Voice = {
+  supported() { return 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; },
+  voice() {
+    if (!this.supported()) return null;
+    const vs = speechSynthesis.getVoices();
+    const vi = vs.filter((v) => /^vi/i.test(v.lang));
+    return vi.find((v) => v.localService) || vi[0] || null;
+  },
+  hasVietnamese() { return !!this.voice(); },
+  // Đọc to một câu. Trả về Promise khi đọc xong (hoặc khi tắt giọng / lỗi)
+  speak(text, force = false) {
+    return new Promise((resolve) => {
+      if (!this.supported() || (!force && !D.settings.voiceOn) || !text) { resolve(); return; }
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = this.voice();
+        u.lang = CONFIG.voice.lang; if (v) u.voice = v;
+        u.rate = CONFIG.voice.rate; u.pitch = CONFIG.voice.pitch;
+        let done = false;
+        const fin = () => { if (!done) { done = true; clearTimeout(t); resolve(); } };
+        // Phòng khi máy không báo đọc xong: ước lượng theo độ dài câu
+        const t = setTimeout(fin, 2500 + text.length * 120);
+        u.onend = fin; u.onerror = fin;
+        speechSynthesis.speak(u);
+      } catch (e) { resolve(); }
+    });
+  },
+  stop() { if (this.supported()) { try { speechSynthesis.cancel(); } catch (e) { /* bỏ qua */ } } },
+};
+if (Voice.supported()) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 
 /* ---------------------------------------------------------------------
  * 4. ĐỒNG HỒ ĐẾM NGƯỢC
@@ -321,13 +356,15 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 SCREENS.home = () => {
   nav.back = null;
   const cur = Current.get();
-  const curName = cur ? (cur.game === 'uc' ? 'Undercover' : 'Heads Up') : '';
+  const curName = cur ? GAME_NAMES[cur.game] : '';
   render(`
     <div class="hero"><div class="logo">🎉</div><h1>${esc(CONFIG.appName)}</h1><div class="muted">Chuyền tay một máy · chơi offline</div></div>
     ${cur ? `<button class="btn good block" id="btnResume">▶ Chơi tiếp ván ${curName} đang dở</button>` : ''}
     ${!D.players.length ? `<div class="card stack center"><div style="font-size:32px">👋</div><b>Chào mừng!</b><div class="muted small">Thêm tên các bạn chơi một lần, lần sau app nhớ sẵn.</div><button class="btn primary" id="btnOnboard">+ Thêm người chơi</button></div>` : ''}
     <div class="gamecard" id="gUC"><div class="emoji">🕵️</div><div><h3>Undercover</h3><p>${CONFIG.undercover.minPlayers}–${CONFIG.undercover.maxPlayers} người · ai là kẻ có từ khác?</p></div></div>
     <div class="gamecard alt" id="gHU"><div class="emoji">🤳</div><div><h3>Heads Up</h3><p>${CONFIG.headsUp.minPlayers}+ người · áp máy lên trán, đoán từ</p></div></div>
+    <div class="gamecard g-night" id="gON"><div class="emoji">🐺</div><div><h3>Ma Sói Một Đêm</h3><p>${CONFIG.oneNight.minPlayers}–${CONFIG.oneNight.maxPlayers} người · 1 đêm, app đọc lời quản trò</p></div></div>
+    <div class="gamecard g-spy" id="gSPY"><div class="emoji">🕶️</div><div><h3>Ai là Điệp viên?</h3><p>${CONFIG.spy.minPlayers}–${CONFIG.spy.maxPlayers} người · hỏi đáp tìm kẻ không biết địa điểm</p></div></div>
     <div class="menu-grid">
       <button class="btn" id="mPlayers"><span>👥</span>Người chơi (${activePlayers().length}/${D.players.length})</button>
       <button class="btn" id="mWords"><span>📚</span>Bộ từ</button>
@@ -335,10 +372,12 @@ SCREENS.home = () => {
       <button class="btn" id="mSettings"><span>⚙️</span>Cài đặt</button>
     </div>
     ${installEvt ? `<button class="btn ghost block" id="btnInstall">📲 Cài vào màn hình chính</button>` : ''}
-    <p class="muted small center">Sắp có: Ma Sói Một Đêm · Spyfall · Ma Sói đầy đủ</p>
+    <p class="muted small center">Sắp có: Ma Sói đầy đủ</p>
   `);
   $('#gUC').onclick = () => go('ucSetup');
   $('#gHU').onclick = () => go('huSetup');
+  $('#gON').onclick = () => go('onSetup');
+  $('#gSPY').onclick = () => go('spySetup');
   $('#mPlayers').onclick = () => go('players');
   $('#mWords').onclick = () => go('words');
   $('#mHistory').onclick = () => go('history');
@@ -348,9 +387,15 @@ SCREENS.home = () => {
   if (installEvt) $('#btnInstall').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; go('home'); };
 };
 
+const GAME_NAMES = { uc: 'Undercover', hu: 'Heads Up', on: 'Ma Sói Một Đêm', spy: 'Ai là Điệp viên?' };
+const HISTORY_ICONS = { undercover: '🕵️', headsup: '🤳', onenight: '🐺', spy: '🕶️' };
 function resumeGame(cur) {
-  if (cur.game === 'uc') { UC = cur.state; Wake.on(); go(cur.screen, cur.arg); }
-  else { HU = cur.state; Wake.on(); go(cur.screen === 'huPlay' ? 'huIntro' : cur.screen, cur.arg); }
+  Wake.on();
+  if (cur.game === 'uc') { UC = cur.state; go(cur.screen, cur.arg); }
+  else if (cur.game === 'hu') { HU = cur.state; go(cur.screen === 'huPlay' ? 'huIntro' : cur.screen, cur.arg); }
+  // Ma Sói: đang chia bài hoặc đang đêm thì chia lại từ đầu (bài đêm đã có thể bị đổi)
+  else if (cur.game === 'on') { ON = cur.state; go(cur.screen, cur.arg); }
+  else if (cur.game === 'spy') { SP = cur.state; go(cur.screen, cur.arg); }
 }
 
 /* ---------------------------------------------------------------------
@@ -541,7 +586,7 @@ SCREENS.history = () => {
       lastSession = h.sessionId;
     }
     const pts = (h.players || []).filter((p) => h.points && h.points[p.id]).map((p) => `${esc(playerName(p.id, p.name))} +${h.points[p.id]}`).join(', ');
-    return `${sep}<div class="item" style="align-items:flex-start"><div style="font-size:26px">${h.game === 'undercover' ? '🕵️' : '🤳'}</div>
+    return `${sep}<div class="item" style="align-items:flex-start"><div style="font-size:26px">${HISTORY_ICONS[h.game] || '🎲'}</div>
       <div class="grow"><div><b>${esc(h.title)}</b></div><div class="small muted">${fmtDate(h.time)}</div>
       <div class="small">${esc(h.detail || '')}</div>${pts ? `<div class="small muted">${pts}</div>` : ''}</div></div>`;
   }).join('');
@@ -590,6 +635,9 @@ SCREENS.settings = () => {
       ${seg('huRoundSeconds', CONFIG.headsUp.durationOptions, (o) => o + 's')}
       ${sw('tiltInvert', 'Đảo chiều nghiêng', 'Bật nếu nghiêng xuống mà máy lại báo “Bỏ qua”')}
       <button class="btn ghost" id="btnTilt">🧪 Thử cảm biến nghiêng</button>
+    </div>
+    <div class="card stack"><h2>Ma Sói</h2>
+      ${sw('voiceOn', 'Giọng đọc quản trò', Voice.supported() ? (Voice.hasVietnamese() ? 'Dùng giọng tiếng Việt có sẵn trên máy' : 'Máy chưa có giọng tiếng Việt · cài trong Cài đặt › Chuyển văn bản thành giọng nói') : 'Trình duyệt không hỗ trợ đọc to')}
     </div>
     <div class="card stack"><h2>Dữ liệu</h2>
       <button class="btn ghost" id="btnExport">⬇️ Sao lưu ra file</button>
@@ -1377,4 +1425,5 @@ function registerSW() {
     });
   }).catch(() => {});
 }
-boot();
+// Chờ các file trò chơi (js/games/*.js) nạp xong rồi mới khởi động
+document.addEventListener('DOMContentLoaded', boot);

@@ -2,8 +2,8 @@
 
 App trò chơi nhóm, chuyền tay một điện thoại, app làm quản trò. Chạy offline, cài được ra màn hình chính (PWA). Giao diện tiếng Việt, nền tối.
 
-**Đang có:** Undercover và Heads Up.
-**Sắp làm:** Ma Sói Một Đêm (có giọng đọc quản trò), Spyfall, Ma Sói đầy đủ.
+**Đang có:** Undercover, Heads Up, Ma Sói Một Đêm (app đọc lời quản trò bằng giọng tiếng Việt có sẵn trên máy), Ai là Điệp viên?.
+**Sắp làm:** Ma Sói đầy đủ.
 
 ## Chạy thử trên máy tính
 
@@ -24,7 +24,10 @@ Vào repo → **Settings → Pages**, chọn **Deploy from a branch**, nhánh `m
 | `js/config.js` | **Khối CONFIG:** toàn bộ luật, tham số, điểm số, thời gian. Muốn chỉnh luật thì sửa ở đây. |
 | `js/words.js` | Kho từ mặc định: 1.506 cặp Undercover trong 61 chủ đề. Nguyên tắc soạn từ ở `docs/BO-TU.md`. |
 | `js/storage.js` | Bộ nhớ tập trung: mọi dữ liệu nằm trong một khối duy nhất của app. |
-| `js/app.js` | Giao diện và logic các màn hình, các game. |
+| `js/app.js` | Khung app: điều hướng, hộp thoại, âm thanh, giọng đọc, các màn chung, Undercover và Heads Up. |
+| `js/games/onenight.js` | Ma Sói Một Đêm. |
+| `js/games/spy.js` | Ai là Điệp viên? |
+| `js/spy-locations.js` | 58 địa điểm cho Ai là Điệp viên?, mỗi nơi 8 vai. Thêm địa điểm: thêm một dòng. |
 | `css/style.css` | Giao diện tối. |
 | `sw.js` | Lưu sẵn app để chạy offline. **Tăng `VERSION` mỗi lần phát hành.** |
 | `mockups/` | Ảnh chụp các màn hình. |

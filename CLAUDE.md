@@ -3,7 +3,8 @@
 ## Bối cảnh
 - App trò chơi nhóm, chạy offline. Chuyền tay một máy, app làm quản trò. Nhóm thường có 4–5 người, đôi khi 7–8 người.
 - Viết bằng HTML/CSS/JS thuần, không có bước build. Chạy dạng PWA, đăng bằng GitHub Pages. Sau này đóng gói Android bằng Capacitor.
-- Lộ trình: (1) MVP Undercover + Heads Up, đã xong; (2) Ma Sói Một Đêm, có giọng đọc tiếng Việt bằng `speechSynthesis` sẵn trên máy, không cần mạng; (3) Spyfall; (4) Ma Sói đầy đủ.
+- Lộ trình: (1) MVP Undercover + Heads Up, đã xong; (2) Ma Sói Một Đêm, có giọng đọc tiếng Việt bằng `speechSynthesis` sẵn trên máy (module `Voice` trong `app.js`), đã xong; (3) "Ai là Điệp viên?" (kiểu Spyfall, tên và địa điểm tự soạn), đã xong; (4) Ma Sói đầy đủ.
+- Mỗi trò mới đặt trong `js/games/<tên>.js`, gắn màn hình vào `SCREENS`, ván dở lưu qua `Current.save('<mã trò>', ...)` (thêm mã vào `Current.state`, `GAME_NAMES`, `resumeGame`).
 - Undercover là game chính. Kho cặp từ phải lớn và không được lặp.
 
 ## Quy ước bắt buộc

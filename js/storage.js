@@ -11,6 +11,7 @@
  *    wordsVersion phiên bản kho từ mặc định đã nạp
  *    usedPairs    các cặp Undercover đã chơi (chống lặp)
  *    usedWords    các từ Heads Up đã ra (chống lặp)
+ *    usedLocations địa điểm "Ai là Điệp viên?" đã chơi (chống lặp)
  *    history      lịch sử ván
  *    session      buổi chơi hiện tại (bảng điểm)
  *    huTeams      cách chia đội Heads Up gần nhất
@@ -20,7 +21,7 @@
  *  và luôn ghi ngay khi app bị ẩn/đóng.
  * ===================================================================== */
 const Store = {
-  SCHEMA: ['players', 'settings', 'ucTopics', 'huTopics', 'wordsVersion', 'usedPairs', 'usedWords', 'history', 'session', 'huTeams', 'current'],
+  SCHEMA: ['players', 'settings', 'ucTopics', 'huTopics', 'wordsVersion', 'usedPairs', 'usedWords', 'usedLocations', 'history', 'session', 'huTeams', 'current'],
   data: {},
   timer: null,
 

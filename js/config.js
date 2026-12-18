@@ -5,7 +5,7 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.1.0',
+  version: '1.2.0',
 
   // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
   storage: {
@@ -24,6 +24,10 @@ const CONFIG = {
     huRoundSeconds: 60,     // Heads Up: thời gian mỗi lượt
     huTurnsPerPlayer: 1,    // Heads Up: mỗi người đoán mấy lượt
     ucDebateSeconds: 90,    // Undercover: thời gian tranh luận trước khi bỏ phiếu
+    voiceOn: true,          // giọng đọc quản trò (Ma Sói)
+    onPhaseSeconds: 15,     // Ma Sói Một Đêm: mỗi vai thức bao lâu
+    onDiscussionSeconds: 300, // Ma Sói Một Đêm: thời gian thảo luận ban ngày
+    spyRoundSeconds: 480,   // Điệp viên: thời gian mỗi ván
   },
 
   // ---------- Đồng hồ đếm ngược ----------
@@ -85,6 +89,81 @@ const CONFIG = {
     tiltThreshold: 6.5,           // nghiêng quá mức này mới tính
     neutralThreshold: 3.5,        // phải về thẳng đứng mới nhận lần nghiêng tiếp
     feedbackMs: 700,              // thời gian hiện "ĐÚNG!/BỎ QUA" giữa hai từ
+  },
+
+  // ---------- GIỌNG ĐỌC QUẢN TRÒ (giọng tiếng Việt có sẵn trên máy, không cần mạng) ----------
+  voice: {
+    lang: 'vi-VN',
+    rate: 0.95,                   // tốc độ đọc (1 = bình thường)
+    pitch: 1,
+  },
+
+  // ---------- MA SÓI MỘT ĐÊM ----------
+  oneNight: {
+    minPlayers: 3,
+    maxPlayers: 10,
+    centerCards: 3,               // số lá úp giữa bàn
+    // Các vai. team: village (phe Dân) · wolf (phe Sói) · tanner (phe riêng). max: tối đa bao nhiêu lá
+    roles: {
+      wolf:         { name: 'Sói',          emoji: '🐺', team: 'wolf',    max: 3, desc: 'Ban đêm thức dậy nhận mặt đồng bọn. Nếu là Sói duy nhất, được xem 1 lá giữa bàn. Phe Sói thắng nếu không Sói nào bị treo cổ.' },
+      minion:       { name: 'Tay sai',      emoji: '🦹', team: 'wolf',    max: 1, desc: 'Biết ai là Sói (Sói không biết bạn). Thắng cùng phe Sói, kể cả khi chính bạn bị treo cổ.' },
+      seer:         { name: 'Tiên tri',     emoji: '🔮', team: 'village', max: 1, desc: 'Xem lá của 1 người, hoặc 2 lá giữa bàn.' },
+      robber:       { name: 'Đạo chích',    emoji: '🦝', team: 'village', max: 1, desc: 'Đổi lá của mình với 1 người khác rồi xem lá mới. Bạn thuộc phe của lá mới.' },
+      troublemaker: { name: 'Kẻ gây rối',   emoji: '🌀', team: 'village', max: 1, desc: 'Tráo lá của 2 người khác (không được xem).' },
+      drunk:        { name: 'Bợm nhậu',     emoji: '🍺', team: 'village', max: 1, desc: 'Đổi lá của mình với 1 lá giữa bàn mà không được xem. Bạn không biết mình là ai nữa!' },
+      insomniac:    { name: 'Kẻ mất ngủ',   emoji: '🦉', team: 'village', max: 1, desc: 'Cuối đêm được xem lại lá của chính mình (có thể đã bị đổi).' },
+      hunter:       { name: 'Thợ săn',      emoji: '🏹', team: 'village', max: 1, desc: 'Nếu bị treo cổ, người bạn bỏ phiếu cũng chết theo.' },
+      tanner:       { name: 'Kẻ chán đời',  emoji: '🥀', team: 'tanner',  max: 1, desc: 'Bạn chỉ thắng khi chính mình bị treo cổ!' },
+      villager:     { name: 'Dân làng',     emoji: '🧑‍🌾', team: 'village', max: 5, desc: 'Không có năng lực. Dùng suy luận để tìm ra Sói.' },
+    },
+    // Gợi ý bộ lá theo số người (tổng = số người + 3). Chỉnh tay được ở màn thiết lập.
+    suggested: {
+      3:  { wolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 },
+      4:  { wolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 2 },
+      5:  { wolf: 2, seer: 1, robber: 1, troublemaker: 1, drunk: 1, villager: 2 },
+      6:  { wolf: 2, minion: 1, seer: 1, robber: 1, troublemaker: 1, drunk: 1, insomniac: 1, villager: 1 },
+      7:  { wolf: 2, minion: 1, seer: 1, robber: 1, troublemaker: 1, drunk: 1, insomniac: 1, hunter: 1, villager: 1 },
+      8:  { wolf: 2, minion: 1, seer: 1, robber: 1, troublemaker: 1, drunk: 1, insomniac: 1, hunter: 1, tanner: 1, villager: 1 },
+      9:  { wolf: 2, minion: 1, seer: 1, robber: 1, troublemaker: 1, drunk: 1, insomniac: 1, hunter: 1, tanner: 1, villager: 2 },
+      10: { wolf: 2, minion: 1, seer: 1, robber: 1, troublemaker: 1, drunk: 1, insomniac: 1, hunter: 1, tanner: 1, villager: 3 },
+    },
+    // Thứ tự gọi dậy ban đêm (vai không có trong bộ lá thì bỏ qua)
+    nightOrder: ['wolf', 'minion', 'seer', 'robber', 'troublemaker', 'drunk', 'insomniac'],
+    // Mỗi vai thức bao lâu. Cố định cho mọi vai, kể cả vai đang nằm giữa bàn,
+    // để không ai đoán được qua thời gian.
+    phaseSeconds: 15,
+    phaseOptions: [10, 15, 20, 30],
+    pauseBetweenMs: 1500,
+    discussionSeconds: 300,
+    discussionOptions: [180, 300, 420, 600],
+    minVotesToDie: 2,             // cần ít nhất bấy nhiêu phiếu mới bị treo cổ
+    points: { win: 3, tannerWin: 5 },
+    // Kịch bản giọng đọc
+    script: {
+      intro: 'Màn đêm buông xuống. Mọi người hãy nhắm mắt lại, và úp tay ra giữa bàn.',
+      wolf:         { wake: 'Sói, hãy mở mắt ra và cầm điện thoại.', sleep: 'Sói, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      minion:       { wake: 'Tay sai, hãy mở mắt ra và cầm điện thoại để biết ai là Sói.', sleep: 'Tay sai, hãy nhắm mắt lại.' },
+      seer:         { wake: 'Tiên tri, hãy mở mắt ra. Bạn được xem lá của một người, hoặc hai lá giữa bàn.', sleep: 'Tiên tri, hãy nhắm mắt lại.' },
+      robber:       { wake: 'Đạo chích, hãy mở mắt ra. Bạn được đổi lá với một người, rồi xem lá mới của mình.', sleep: 'Đạo chích, hãy nhắm mắt lại.' },
+      troublemaker: { wake: 'Kẻ gây rối, hãy mở mắt ra. Bạn được tráo lá của hai người khác.', sleep: 'Kẻ gây rối, hãy nhắm mắt lại.' },
+      drunk:        { wake: 'Bợm nhậu, hãy mở mắt ra, và đổi lá của mình với một lá giữa bàn.', sleep: 'Bợm nhậu, hãy nhắm mắt lại.' },
+      insomniac:    { wake: 'Kẻ mất ngủ, hãy mở mắt ra và xem lại lá của mình.', sleep: 'Kẻ mất ngủ, hãy nhắm mắt lại.' },
+      dawn: 'Trời sáng rồi! Mọi người hãy mở mắt ra. Ai là Sói đây?',
+      vote: 'Hết giờ thảo luận. Ba, hai, một, chỉ tay bỏ phiếu!',
+    },
+  },
+
+  // ---------- AI LÀ ĐIỆP VIÊN? ----------
+  spy: {
+    minPlayers: 3,
+    maxPlayers: 12,
+    suggestedSpies: { 3: 1, 8: 2 },  // từ 3 người: 1 điệp viên · từ 8 người: 2 (chỉnh tay được)
+    maxSpies: 2,
+    roundSeconds: 480,
+    roundOptions: [300, 420, 480, 600],
+    showRoles: true,              // dân thường được giao thêm vai ở địa điểm
+    // Bắt nhầm người thì điệp viên thắng; bắt đúng 1 điệp viên là dân thắng
+    points: { spyCaughtCivilian: 2, spyWinsByGuess: 4, spyWinsByTime: 2, spyWinsByWrongAccuse: 3 },
   },
 
   // ---------- Lịch sử ----------
