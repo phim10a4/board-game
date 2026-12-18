@@ -114,7 +114,7 @@ function onStart() {
     players: players.map((p, i) => ({ id: p.id, name: p.name, orig: deck[i] })),
     initialCards: deck.slice(),
     cards: deck.slice(),               // 0..n-1: lá của người chơi · n..n+2: lá giữa bàn
-    counts, log: [], votes: {}, saved: false,
+    counts, log: [], hanged: [], hunterShot: null, saved: false,
   };
   Wake.on();
   Current.save('on', 'onDeal', 0);
@@ -227,7 +227,7 @@ function onShowPhase(role) {
   };
   const pickPlayers = (list, count, label, cb) => {
     const sel = [];
-    box.innerHTML = `<div class="muted small">${label}</div><div class="list" style="margin-top:8px">${list.map((p) => `<button class="btn block" data-np="${p.id}">${esc(p.name)}</button>`).join('')}</div>`;
+    box.innerHTML = `<div class="night-role">${onRoleLabel(role)}</div><div class="muted small">${label}</div><div class="list" style="margin-top:8px">${list.map((p) => `<button class="btn block" data-np="${p.id}">${esc(p.name)}</button>`).join('')}</div>`;
     $$('[data-np]', box).forEach((b) => b.onclick = () => {
       if (sel.includes(b.dataset.np)) return;
       sel.push(b.dataset.np); b.classList.add('primary'); vibrate(30);
@@ -238,7 +238,7 @@ function onShowPhase(role) {
   switch (role) {
     case 'wolf': {
       if (holders.length >= 2) {
-        box.innerHTML = head + `<p>Các Sói nhận mặt nhau:</p><div class="night-names">${holders.map((p) => esc(p.name)).join(' · ')}</div>`;
+        done(head + `<p>Các Sói nhận mặt nhau:</p><div class="night-names">${holders.map((p) => esc(p.name)).join(' · ')}</div>`);
         ON.log.push(`🐺 Các Sói (${who}) nhận mặt nhau.`);
       } else {
         box.innerHTML = head + `<p>Bạn là <b>Sói duy nhất</b>. Được xem 1 lá giữa bàn:</p>
@@ -253,9 +253,9 @@ function onShowPhase(role) {
     }
     case 'minion': {
       const wolves = onHolders('wolf');
-      box.innerHTML = head + (wolves.length
+      done(head + (wolves.length
         ? `<p>Sói là:</p><div class="night-names">${wolves.map((p) => esc(p.name)).join(' · ')}</div>`
-        : '<p>Không có Sói nào trong số người chơi — cả 2 lá Sói đang nằm giữa bàn!</p>');
+        : '<p>Không có Sói nào trong số người chơi: cả 2 lá Sói đang nằm giữa bàn!</p>'));
       ON.log.push(`🦹 Tay sai (${who}) biết Sói là: ${wolves.map((p) => p.name).join(', ') || 'không ai'}.`);
       break;
     }
@@ -282,7 +282,7 @@ function onShowPhase(role) {
       break;
     }
     case 'robber': {
-      pickPlayers(others, 1, `${onRoleLabel('robber')} — chọn người để đổi lá:`, ([pid]) => {
+      pickPlayers(others, 1, 'Chọn người để đổi lá:', ([pid]) => {
         const nm = ON.players[onPlayerIdx(pid)].name;
         if (holders[0]) {
           const a = onPlayerIdx(holders[0].id); const b = onPlayerIdx(pid);
@@ -294,7 +294,7 @@ function onShowPhase(role) {
       break;
     }
     case 'troublemaker': {
-      pickPlayers(others, 2, `${onRoleLabel('troublemaker')} — chọn 2 người để tráo lá:`, (ids) => {
+      pickPlayers(others, 2, 'Chọn 2 người để tráo lá:', (ids) => {
         const [a, b] = ids.map(onPlayerIdx);
         if (holders[0]) {
           [ON.cards[a], ON.cards[b]] = [ON.cards[b], ON.cards[a]];
@@ -321,11 +321,11 @@ function onShowPhase(role) {
       if (holders[0]) {
         const r = onCardOf(holders[0].id);
         ON.log.push(`🦉 Kẻ mất ngủ (${who}) xem lại lá của mình: ${onRoleLabel(r)}.`);
-        box.innerHTML = head + `<p>Lá của bạn bây giờ:</p>${cardBig(r)}`;
-      } else box.innerHTML = head + '<p>—</p>';
+        done(head + `<p>Lá của bạn bây giờ:</p>${cardBig(r)}`);
+      } else done(head + '<p>Lá của bạn bây giờ:</p>');
       break;
     }
-    default: box.innerHTML = head;
+    default: done(head);
   }
 }
 
@@ -362,38 +362,55 @@ SCREENS.onDay = () => {
 };
 
 /* ---------- Bỏ phiếu ---------- */
+// Cả nhóm đếm 3-2-1 rồi cùng chỉ tay, đếm số tay, chạm vào (các) người bị treo cổ.
 SCREENS.onVote = () => {
   nav.back = () => go('onDay');
+  const C = ONC();
+  const sel = new Set(ON.hanged || []);
   const draw = () => {
-    const all = ON.players.every((p) => ON.votes[p.id]);
     render(`
-      ${topbar('Bỏ phiếu')}
-      <p class="muted small">Đếm "3-2-1" rồi mọi người cùng chỉ tay. Ghi lại mỗi người chỉ vào ai:</p>
-      <button class="btn ghost block" id="btnCount">🔊 Đếm 3-2-1</button>
-      <div class="list">${ON.players.map((p) => `
-        <div class="item"><div class="name">${esc(p.name)} →</div>
-          <select data-vote="${p.id}" style="max-width:55%">
-            <option value="">— chọn —</option>
-            ${ON.players.filter((q) => q.id !== p.id).map((q) => `<option value="${q.id}" ${ON.votes[p.id] === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}
-          </select></div>`).join('')}</div>
-      <button class="btn primary block" id="btnReveal" ${all ? '' : 'disabled'}>Lật bài · xem kết quả</button>
+      ${topbar('🗳 Bỏ phiếu')}
+      <button class="btn block" id="btnCount" style="min-height:60px">🔊 Đếm 3-2-1 · chỉ tay!</button>
+      <p class="small muted">Người nhiều phiếu nhất (ít nhất ${C.minVotesToDie} phiếu) bị treo cổ. Hòa phiếu thì cùng bị treo. Ai cũng chỉ có 1 phiếu thì không ai chết. Chạm vào người bị treo:</p>
+      <div class="list">${ON.players.map((p) => `<button class="btn block vote-pick ${sel.has(p.id) ? 'on' : ''}" data-hang="${p.id}" style="justify-content:flex-start">${sel.has(p.id) ? '🪢 ' : ''}${esc(p.name)}</button>`).join('')}</div>
+      <button class="btn bad block" id="btnHang" ${sel.size ? '' : 'disabled'}>${sel.size ? `Treo cổ: ${[...sel].map((id) => esc(ON.players[onPlayerIdx(id)].name)).join(', ')}` : 'Chọn người bị treo cổ'}</button>
+      <button class="btn ghost block" id="btnNobody">Không ai bị treo cổ</button>
     `);
-    $('#btnCount').onclick = () => Voice.speak('Ba, hai, một, chỉ tay!', true);
-    $$('[data-vote]').forEach((s) => s.onchange = () => { ON.votes[s.dataset.vote] = s.value; Current.save('on', 'onVote'); draw(); });
-    $('#btnReveal').onclick = () => { Current.save('on', 'onResult'); go('onResult'); };
+    $('#btnCount').onclick = () => { Sound.go(); Voice.speak('Ba, hai, một, chỉ tay!', true); };
+    $$('[data-hang]').forEach((b) => b.onclick = () => {
+      const id = b.dataset.hang;
+      if (sel.has(id)) sel.delete(id); else sel.add(id);
+      vibrate(20); draw();
+    });
+    $('#btnHang').onclick = () => onFinishVote([...sel]);
+    $('#btnNobody').onclick = async () => { if (await ask('Không ai bị treo cổ?', 'Đồng ý')) onFinishVote([]); };
   };
   draw();
+};
+function onFinishVote(ids) {
+  ON.hanged = ids; ON.hunterShot = null;
+  // Thợ săn bị treo cổ: người Thợ săn chỉ tay vào cũng chết theo
+  const hunter = ids.find((id) => onCardOf(id) === 'hunter');
+  if (hunter) { Current.save('on', 'onHunter', hunter); go('onHunter', hunter); return; }
+  Current.save('on', 'onResult'); go('onResult');
+}
+SCREENS.onHunter = (hid) => {
+  nav.back = () => go('onVote');
+  const h = ON.players[onPlayerIdx(hid)];
+  render(`
+    ${topbar('🏹 Thợ săn')}
+    <div class="banner spy"><div class="big">🏹</div><h2>${esc(h.name)} là Thợ săn!</h2><div class="small">Người mà ${esc(h.name)} chỉ tay vào cũng chết theo</div></div>
+    <p class="muted">${esc(h.name)} đã chỉ tay vào ai?</p>
+    <div class="list">${ON.players.filter((p) => p.id !== hid).map((p) => `<button class="btn block" data-shot="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+  `);
+  Sound.end(); vibrate([200, 80, 200]);
+  $$('[data-shot]').forEach((b) => b.onclick = () => { ON.hunterShot = b.dataset.shot; Current.save('on', 'onResult'); go('onResult'); });
 };
 
 /* ---------- Kết quả ---------- */
 function onResolve() {
-  const C = ONC();
-  const tally = {};
-  Object.values(ON.votes).forEach((t) => { if (t) tally[t] = (tally[t] || 0) + 1; });
-  const max = Math.max(0, ...Object.values(tally));
-  const dead = new Set(max >= C.minVotesToDie ? Object.keys(tally).filter((id) => tally[id] === max) : []);
-  // Thợ săn chết thì người thợ săn bỏ phiếu cũng chết theo
-  [...dead].forEach((id) => { if (onCardOf(id) === 'hunter' && ON.votes[id]) dead.add(ON.votes[id]); });
+  const dead = new Set(ON.hanged || []);
+  if (ON.hunterShot && [...dead].some((id) => onCardOf(id) === 'hunter')) dead.add(ON.hunterShot);
   const final = (p) => onCardOf(p.id);
   const deadWolf = ON.players.some((p) => dead.has(p.id) && final(p) === 'wolf');
   const deadTanner = ON.players.some((p) => dead.has(p.id) && final(p) === 'tanner');
@@ -416,9 +433,9 @@ function onResolve() {
   } else if (minionIn && dead.has(minionIn.id)) {
     winners = ON.players.filter(villageTeam); title = 'Phe Dân thắng!'; cls = 'civ'; emoji = '🎉';
   } else {
-    title = 'Không ai thắng — treo cổ nhầm người khi không có Sói!'; emoji = '😵';
+    title = 'Không ai thắng: treo cổ nhầm người khi không có Sói!'; emoji = '😵';
   }
-  return { tally, dead, winners: winners.map((p) => p.id), title, cls, emoji };
+  return { dead, winners: winners.map((p) => p.id), title, cls, emoji };
 }
 
 SCREENS.onResult = () => {
@@ -441,12 +458,12 @@ SCREENS.onResult = () => {
     ${topbar('Kết quả')}
     <div class="banner ${R.cls}"><div class="big">${R.emoji}</div><h2>${esc(R.title)}</h2>
       <div class="small">Bị treo cổ: <b>${[...R.dead].map((id) => esc(ON.players[onPlayerIdx(id)].name)).join(', ') || 'không ai'}</b></div></div>
-    <div class="card"><table class="score"><tr><th>Người chơi</th><th>Lá cuối</th><th class="num">Phiếu</th><th class="num">Điểm</th></tr>
+    <div class="card"><table class="score"><tr><th>Người chơi</th><th>Lá cuối</th><th class="num">Điểm</th></tr>
       ${ON.players.map((p) => {
         const fin = onCardOf(p.id);
         return `<tr class="${R.winners.includes(p.id) ? 'top' : ''}"><td>${R.dead.has(p.id) ? '💀 ' : ''}${esc(p.name)}
-          <div class="small muted">${fin !== p.orig ? `${onRoleLabel(p.orig)} → ` : ''}bầu ${esc((ON.players.find((q) => q.id === ON.votes[p.id]) || {}).name || '—')}</div></td>
-          <td>${onRoleLabel(fin)}</td><td class="num">${R.tally[p.id] || 0}</td><td class="num">${pts[p.id] ? '+' + pts[p.id] : 0}</td></tr>`;
+          ${fin !== p.orig ? `<div class="small muted">lá đầu: ${onRoleLabel(p.orig)}</div>` : ''}${ON.hunterShot === p.id && R.dead.has(p.id) ? '<div class="small muted">bị Thợ săn kéo theo</div>' : ''}</td>
+          <td>${onRoleLabel(fin)}</td><td class="num">${pts[p.id] ? '+' + pts[p.id] : 0}</td></tr>`;
       }).join('')}
     </table></div>
     <div class="card"><h2>Lá giữa bàn</h2><div class="comp">${center.map((r) => `<span class="badge">${onRoleLabel(r)}</span>`).join('')}</div></div>

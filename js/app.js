@@ -300,6 +300,7 @@ function bindHold(el, onFirstShow) {
     e.preventDefault();
     try { el.setPointerCapture(e.pointerId); } catch (err) { /* bỏ qua */ }
     el.classList.add('shown');
+    vibrate(25); // phản hồi ngay khi bấm giữ
     if (!seen) { seen = true; onFirstShow && onFirstShow(); }
   };
   const hide = () => el.classList.remove('shown');
@@ -411,7 +412,11 @@ function resumeGame(cur) {
   else if (cur.game === 'on') { ON = cur.state; go(cur.screen, cur.arg); }
   else if (cur.game === 'spy') { SP = cur.state; go(cur.screen, cur.arg); }
   // Ma Sói đầy đủ: đang giữa đêm thì làm lại đêm đó từ đầu (hành động trong đêm chưa được tính)
-  else if (cur.game === 'ww') { WW = cur.state; go(cur.screen === 'wwNight' ? 'wwNightReady' : cur.screen, cur.arg); }
+  else if (cur.game === 'ww') {
+    WW = cur.state;
+    if (cur.screen === 'wwNight') { if (WW.nightSnap) WW = { ...JSON.parse(WW.nightSnap), nightSnap: null }; go('wwNightReady'); }
+    else go(cur.screen, cur.arg);
+  }
 }
 
 /* ---------------------------------------------------------------------

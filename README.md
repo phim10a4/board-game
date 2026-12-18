@@ -2,7 +2,7 @@
 
 App trò chơi nhóm, chuyền tay một điện thoại, app làm quản trò. Chạy offline, cài được ra màn hình chính (PWA). Giao diện tiếng Việt, nền tối.
 
-**Đang có:** Undercover, Heads Up, Ma Sói Một Đêm, Ma Sói (nhiều đêm: Sói, Tiên tri, Bảo vệ, Phù thủy, Thợ săn, Dân làng), Ai là Điệp viên?. Hai trò Ma Sói có app đọc lời quản trò bằng giọng tiếng Việt có sẵn trên máy, chỉnh được tốc độ đọc.
+**Đang có:** Undercover, Heads Up, Ma Sói Một Đêm, Ma Sói (nhiều đêm, 5–18 người, 13 vai: Sói, Sói đầu đàn, Sói trắng, Tiên tri, Bảo vệ, Phù thủy, Thợ săn, Cupid, Bán sói, Thằng ngốc, Già làng, Cáo, Dân làng; đông người thì app tự gợi ý thêm vai), Ai là Điệp viên?. Hai trò Ma Sói có app đọc lời quản trò bằng giọng tiếng Việt có sẵn trên máy, chỉnh được tốc độ đọc.
 
 ## Chạy thử trên máy tính
 

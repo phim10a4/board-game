@@ -5,7 +5,7 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.3.2',
+  version: '1.4.0',
 
   // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
   storage: {
@@ -173,32 +173,47 @@ const CONFIG = {
   // ---------- MA SÓI ĐẦY ĐỦ (nhiều đêm, app làm quản trò) ----------
   werewolf: {
     minPlayers: 5,
-    maxPlayers: 14,
-    // team: village (phe Dân) · wolf (phe Sói). max: tối đa bao nhiêu người giữ vai này
+    maxPlayers: 18,
+    // team: village (phe Dân) · wolf (phe Sói) · white (Sói trắng, phe riêng)
+    // max: tối đa bao nhiêu người giữ vai này · wolfish: Tiên tri/Cáo soi ra là Sói
     roles: {
-      wolf:     { name: 'Sói',       emoji: '🐺', team: 'wolf',    max: 4, desc: 'Mỗi đêm cùng đồng bọn chọn 1 người để cắn. Thắng khi số Sói bằng hoặc nhiều hơn số người còn lại.' },
-      seer:     { name: 'Tiên tri',  emoji: '🔮', team: 'village', max: 1, desc: 'Mỗi đêm soi 1 người, biết người đó có phải Sói không.' },
-      guard:    { name: 'Bảo vệ',    emoji: '🛡️', team: 'village', max: 1, desc: 'Mỗi đêm bảo vệ 1 người khỏi bị Sói cắn. Không được bảo vệ cùng 1 người 2 đêm liền.' },
-      witch:    { name: 'Phù thủy',  emoji: '🧙', team: 'village', max: 1, desc: 'Có 1 bình cứu (cứu người bị Sói cắn) và 1 bình độc (giết 1 người). Mỗi bình dùng 1 lần cả ván.' },
-      hunter:   { name: 'Thợ săn',   emoji: '🏹', team: 'village', max: 1, desc: 'Khi chết được bắn chết 1 người bất kỳ.' },
-      villager: { name: 'Dân làng',  emoji: '🧑‍🌾', team: 'village', max: 10, desc: 'Không có năng lực. Ban ngày suy luận và bỏ phiếu tìm Sói.' },
+      wolf:     { name: 'Sói',          emoji: '🐺', team: 'wolf',    max: 5, desc: 'Mỗi đêm cùng đồng bọn chọn 1 người để cắn. Phe Sói thắng khi số Sói bằng hoặc nhiều hơn số người còn lại.' },
+      alpha:    { name: 'Sói đầu đàn',  emoji: '👑', team: 'wolf',    max: 1, desc: 'Thức cùng bầy Sói. Một lần trong ván được biến người bị cắn thành Sói thay vì giết.' },
+      white:    { name: 'Sói trắng',    emoji: '🤍', team: 'white',   max: 1, desc: 'Thức cùng bầy Sói nhưng là phe riêng. Cứ đêm chẵn được giết 1 con Sói. Chỉ thắng khi là người cuối cùng còn sống.' },
+      seer:     { name: 'Tiên tri',     emoji: '🔮', team: 'village', max: 1, desc: 'Mỗi đêm soi 1 người, biết người đó có phải Sói không.' },
+      guard:    { name: 'Bảo vệ',       emoji: '🛡️', team: 'village', max: 1, desc: 'Mỗi đêm bảo vệ 1 người khỏi bị Sói cắn (được tự bảo vệ mình). Không được bảo vệ cùng 1 người 2 đêm liền.' },
+      witch:    { name: 'Phù thủy',     emoji: '🧙', team: 'village', max: 1, desc: 'Có 1 bình cứu (cứu người bị Sói cắn, kể cả chính mình) và 1 bình độc (giết 1 người). Mỗi bình dùng 1 lần cả ván.' },
+      hunter:   { name: 'Thợ săn',      emoji: '🏹', team: 'village', max: 1, desc: 'Khi chết được bắn chết 1 người bất kỳ (bị đầu độc thì không được bắn).' },
+      cupid:    { name: 'Cupid',        emoji: '💘', team: 'village', max: 1, desc: 'Đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo. Nếu đôi đó khác phe, họ thành phe riêng và Cupid thắng cùng họ.' },
+      halfwolf: { name: 'Bán sói',      emoji: '🌗', team: 'village', max: 1, desc: 'Ban đầu là Dân. Bị Sói cắn thì không chết mà hóa thành Sói, từ đêm sau thức cùng bầy Sói.' },
+      idiot:    { name: 'Thằng ngốc',   emoji: '🤪', team: 'village', max: 1, desc: 'Bị dân treo cổ thì lộ vai và không chết, nhưng từ đó mất quyền bỏ phiếu.' },
+      elder:    { name: 'Già làng',     emoji: '👴', team: 'village', max: 1, desc: 'Chịu được 1 lần Sói cắn. Nếu bị dân treo cổ, mọi vai đặc biệt phe Dân mất hết năng lực.' },
+      fox:      { name: 'Cáo',          emoji: '🦊', team: 'village', max: 1, desc: 'Mỗi đêm chọn 1 người, biết trong người đó và 2 người ngồi hai bên có Sói không. Không có Sói thì mất năng lực.' },
+      villager: { name: 'Dân làng',     emoji: '🧑‍🌾', team: 'village', max: 12, desc: 'Không có năng lực. Ban ngày suy luận và bỏ phiếu tìm Sói.' },
     },
-    // Gợi ý bộ vai theo số người (tổng = số người). Chỉnh tay được ở màn thiết lập.
+    // Gợi ý bộ vai theo số người (tổng = số người). Đông người thì thêm vai đặc biệt.
+    // Chỉnh tay được ở màn thiết lập. Số người lớn hơn bảng: thêm Dân làng.
     suggested: {
       5:  { wolf: 1, seer: 1, guard: 1, villager: 2 },
       6:  { wolf: 2, seer: 1, guard: 1, villager: 2 },
       7:  { wolf: 2, seer: 1, guard: 1, villager: 3 },
       8:  { wolf: 2, seer: 1, guard: 1, witch: 1, villager: 3 },
       9:  { wolf: 2, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 3 },
-      10: { wolf: 3, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 3 },
-      11: { wolf: 3, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 4 },
-      12: { wolf: 3, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 5 },
-      13: { wolf: 4, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 5 },
-      14: { wolf: 4, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 6 },
+      10: { wolf: 2, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, villager: 2 },
+      11: { wolf: 2, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, villager: 2 },
+      12: { wolf: 2, alpha: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, villager: 2 },
+      13: { wolf: 2, alpha: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, elder: 1, villager: 2 },
+      14: { wolf: 2, alpha: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, elder: 1, fox: 1, villager: 2 },
+      15: { wolf: 2, alpha: 1, white: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, elder: 1, fox: 1, villager: 2 },
+      16: { wolf: 3, alpha: 1, white: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, elder: 1, fox: 1, villager: 2 },
+      17: { wolf: 3, alpha: 1, white: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, elder: 1, fox: 1, villager: 3 },
+      18: { wolf: 4, alpha: 1, white: 1, seer: 1, guard: 1, witch: 1, hunter: 1, idiot: 1, cupid: 1, halfwolf: 1, elder: 1, fox: 1, villager: 3 },
     },
-    // Thứ tự gọi dậy ban đêm
-    nightOrder: ['guard', 'wolf', 'witch', 'seer'],
-    // Vai đã chết vẫn được gọi dậy (chờ hết giờ) để không ai đoán ra vai nào đã chết
+    // Thứ tự gọi dậy ban đêm. cupid & lovers: chỉ đêm đầu · white: chỉ đêm chẵn
+    nightOrder: ['cupid', 'lovers', 'halfwolf', 'guard', 'wolf', 'white', 'witch', 'seer', 'fox'],
+    // Vai đặc biệt phe Dân bị mất năng lực khi Già làng bị treo cổ
+    powerRoles: ['seer', 'guard', 'witch', 'hunter', 'fox'],
+    // Vai đã chết vẫn được gọi dậy để không ai đoán ra vai nào đã chết
     callDeadRoles: true,
     phaseSeconds: 20,             // tối đa mỗi vai thức bao lâu (làm xong sớm thì sang vai sau)
     phaseOptions: [15, 20, 30, 45],
@@ -216,14 +231,25 @@ const CONFIG = {
       hunterShootsWhenPoisoned: false, // Thợ săn bị đầu độc thì không được bắn
       revealRoleOnDeath: false,   // người chết KHÔNG lộ vai; cuối ván mới lật bài tất cả
       firstNightKill: true,       // đêm đầu Sói có được cắn không
+      cupidSelf: true,            // Cupid được ghép chính mình
+      elderExtraLives: 1,         // Già làng chịu được bấy nhiêu lần Sói cắn
+      elderHangedPenalty: true,   // Già làng bị treo cổ: vai đặc biệt phe Dân mất năng lực
+      idiotSurvivesHanging: true, // Thằng ngốc bị treo lần đầu thì không chết
+      foxLosesPowerOnMiss: true,  // Cáo soi không thấy Sói thì mất năng lực
+      whiteKillEvery: 2,          // Sói trắng được giết Sói mỗi bấy nhiêu đêm (đêm 2, 4, …)
     },
     points: { win: 3, survive: 1 }, // thắng: +3 · thắng mà còn sống: +1 nữa
     script: {
       intro: 'Màn đêm buông xuống. Cả làng hãy nhắm mắt lại.',
-      guard:   { wake: 'Bảo vệ, hãy mở mắt ra, cầm điện thoại và chọn người muốn bảo vệ đêm nay.', sleep: 'Bảo vệ, hãy đặt điện thoại xuống và nhắm mắt lại.' },
-      wolf:    { wake: 'Sói, hãy mở mắt ra. Các Sói hãy thống nhất chọn một người để cắn.', sleep: 'Sói, hãy đặt điện thoại xuống và nhắm mắt lại.' },
-      witch:   { wake: 'Phù thủy, hãy mở mắt ra và cầm điện thoại.', sleep: 'Phù thủy, hãy nhắm mắt lại.' },
-      seer:    { wake: 'Tiên tri, hãy mở mắt ra và chọn một người để soi.', sleep: 'Tiên tri, hãy nhắm mắt lại.' },
+      cupid:    { wake: 'Cupid, hãy mở mắt ra, cầm điện thoại và chọn hai người để ghép đôi.', sleep: 'Cupid, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      lovers:   { wake: 'Hai người vừa được ghép đôi, hãy mở mắt ra, cầm điện thoại và nhìn nhau.', sleep: 'Đôi tình nhân, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      halfwolf: { wake: 'Bán sói, hãy mở mắt ra và cầm điện thoại để xem mình đã hóa Sói chưa.', sleep: 'Bán sói, hãy nhắm mắt lại.' },
+      guard:    { wake: 'Bảo vệ, hãy mở mắt ra, cầm điện thoại và chọn người muốn bảo vệ đêm nay.', sleep: 'Bảo vệ, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      wolf:     { wake: 'Sói, hãy mở mắt ra. Các Sói hãy thống nhất chọn một người để cắn.', sleep: 'Sói, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      white:    { wake: 'Sói trắng, hãy mở mắt ra. Bạn có muốn giết một con Sói không?', sleep: 'Sói trắng, hãy nhắm mắt lại.' },
+      witch:    { wake: 'Phù thủy, hãy mở mắt ra và cầm điện thoại.', sleep: 'Phù thủy, hãy nhắm mắt lại.' },
+      seer:     { wake: 'Tiên tri, hãy mở mắt ra và chọn một người để soi.', sleep: 'Tiên tri, hãy nhắm mắt lại.' },
+      fox:      { wake: 'Cáo, hãy mở mắt ra và chọn một người để đánh hơi.', sleep: 'Cáo, hãy nhắm mắt lại.' },
       dawn: 'Trời sáng rồi! Cả làng hãy mở mắt ra.',
       noDeath: 'Đêm qua là một đêm bình yên, không ai chết cả.',
       deaths: 'Đêm qua, có người đã ra đi:',
@@ -231,6 +257,9 @@ const CONFIG = {
       hunter: 'Thợ săn đã chết. Thợ săn hãy chọn một người để bắn.',
       villageWins: 'Toàn bộ Sói đã bị tiêu diệt. Phe Dân làng chiến thắng!',
       wolfWins: 'Sói đã áp đảo dân làng. Phe Sói chiến thắng!',
+      whiteWins: 'Sói trắng là kẻ sống sót cuối cùng. Sói trắng chiến thắng!',
+      loversWins: 'Chỉ còn lại đôi tình nhân. Tình yêu đã chiến thắng!',
+      nobodyWins: 'Không còn ai sống sót. Không ai chiến thắng.',
     },
   },
 

@@ -297,3 +297,8 @@ details[open] summary { margin-bottom: 8px; }
 /* Chấm đỏ báo có bản cập nhật (nút Cài đặt ở trang chủ) */
 .btn.has-dot { position: relative; }
 .btn.has-dot::after { content: ''; position: absolute; top: 10px; right: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 3px var(--card); }
+
+/* Nút ngay dưới ô bấm-giữ luôn nằm trong tầm tay (ghim ở đáy màn hình nếu màn dài) */
+.reveal-pad + .btn { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+/* Bỏ phiếu chọn người (Ma Sói Một Đêm) */
+.vote-pick.on { background: rgba(255,92,108,.18); border-color: var(--bad); color: #fff; }
