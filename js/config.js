@@ -5,7 +5,7 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.3.0',
+  version: '1.3.1',
 
   // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
   storage: {
@@ -210,9 +210,9 @@ const CONFIG = {
       guardSelf: true,            // Bảo vệ được tự bảo vệ mình
       guardSameTwice: false,      // được bảo vệ cùng 1 người 2 đêm liền không
       witchSaveSelf: true,        // Phù thủy được dùng bình cứu cho chính mình
-      witchBothSameNight: false,  // được dùng cả 2 bình trong cùng 1 đêm không
+      witchBothSameNight: true,   // được dùng cả 2 bình trong cùng 1 đêm
       hunterShootsWhenPoisoned: false, // Thợ săn bị đầu độc thì không được bắn
-      revealRoleOnDeath: true,    // người chết bị lộ vai
+      revealRoleOnDeath: false,   // người chết KHÔNG lộ vai; cuối ván mới lật bài tất cả
       firstNightKill: true,       // đêm đầu Sói có được cắn không
     },
     points: { win: 3, survive: 1 }, // thắng: +3 · thắng mà còn sống: +1 nữa
