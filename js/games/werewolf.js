@@ -219,7 +219,11 @@ async function wwRunNight(token) {
     await wwSay(C.script[role].wake, token);
     if (token.cancel) return;
     if (holders.length) await wwPhase(role, holders, token, D.settings.wwPhaseSeconds);
-    else await wwPhase(null, [], token, C.deadRoleSeconds);
+    else {
+      // Vai đã chết: giả vờ như có người đang làm, để không ai đoán ra
+      const [a, b] = C.deadRoleSeconds;
+      await wwPhase(null, [], token, D.settings.wwPhaseSeconds, (a + Math.random() * (b - a)) * 1000);
+    }
     if (token.cancel) return;
     const box = $('#nBox'); if (box) box.innerHTML = '';
     const t = $('#nTime'); if (t) t.textContent = '';
@@ -235,7 +239,7 @@ async function wwRunNight(token) {
 }
 
 // Một vai thức dậy: hiện giao diện hành động, chờ bấm "Xong" hoặc hết giờ
-function wwPhase(role, holders, token, seconds) {
+function wwPhase(role, holders, token, seconds, fakeMs = 0) {
   return new Promise((resolve) => {
     let finished = false;
     const finish = () => { if (!finished) { finished = true; resolve(); } };
@@ -249,7 +253,11 @@ function wwPhase(role, holders, token, seconds) {
       }
       finish();
     })();
-    if (!role) { box.innerHTML = '<div class="center muted">…</div>'; return; }
+    if (!role) {
+      box.innerHTML = '<div class="center muted">Đặt máy xuống và nhắm mắt lại.</div>';
+      setTimeout(finish, Math.min(fakeMs, seconds * 1000));
+      return;
+    }
     wwPhaseUI(role, holders, box, finish);
   });
 }
@@ -322,7 +330,9 @@ function wwPhaseUI(role, holders, box, finish) {
         $('#nHeal', box).onclick = () => { A.heal = true; wwLog(`💚 Phù thủy (${who}) cứu ${wwName(victim)}.`); poisonStep(); };
         $('#nNoHeal', box).onclick = poisonStep;
       } else {
-        box.innerHTML = `${head}${status}<p>${victim ? `Đêm nay Sói cắn: <b>${esc(wwName(victim))}</b>${WW.potions.heal ? ' (bạn không được tự cứu mình)' : ''}` : 'Đêm nay Sói không cắn ai.'}</p>
+        // Hết bình cứu thì không được biết Sói cắn ai
+        const info = !WW.potions.heal ? 'Bạn đã dùng bình cứu.' : victim ? `Đêm nay Sói cắn: <b>${esc(wwName(victim))}</b> (bạn không được tự cứu mình)` : 'Đêm nay Sói không cắn ai.';
+        box.innerHTML = `${head}${status}<p>${info}</p>
           <button class="btn primary block" id="nNext">Tiếp</button>`;
         $('#nNext', box).onclick = poisonStep;
       }
@@ -458,7 +468,7 @@ SCREENS.wwVote = () => {
   nav.back = () => go('wwDay');
   render(`
     ${topbar(`🗳 Bỏ phiếu · Ngày ${WW.day}`)}
-    <p class="muted">Cả làng giơ tay bỏ phiếu. Người nhiều phiếu nhất bị treo cổ. Chạm vào tên người đó:</p>
+    <p class="muted">Chỉ người còn sống được bỏ phiếu. Người nhiều phiếu nhất bị treo cổ; hòa phiếu thì không treo ai. Chạm vào tên người bị treo:</p>
     <div class="list">${wwAlive().map((p) => `<button class="btn block" data-hang="${p.id}" style="justify-content:flex-start">${esc(p.name)}</button>`).join('')}</div>
     <button class="btn ghost block" id="btnNoHang">Không treo ai (hòa phiếu / bỏ qua)</button>
   `);

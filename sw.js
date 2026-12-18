@@ -1,6 +1,6 @@
 /* Service worker: lưu sẵn toàn bộ app để chạy offline.
  * Mỗi lần phát hành bản mới: tăng VERSION (khớp CONFIG.version) để máy người chơi nhận bản mới. */
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const CACHE = 'party-games-' + VERSION;
 const ASSETS = [
   './',

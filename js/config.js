@@ -5,7 +5,7 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.3.1',
+  version: '1.3.2',
 
   // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
   storage: {
@@ -202,7 +202,9 @@ const CONFIG = {
     callDeadRoles: true,
     phaseSeconds: 20,             // tối đa mỗi vai thức bao lâu (làm xong sớm thì sang vai sau)
     phaseOptions: [15, 20, 30, 45],
-    deadRoleSeconds: 6,           // vai đã chết: giả vờ chờ bấy nhiêu giây
+    // Vai đã chết: đồng hồ vẫn đếm từ đủ thời gian như vai còn sống, rồi dừng ở một
+    // thời điểm ngẫu nhiên trong khoảng này (giây), giống người thật làm xong rồi đặt máy
+    deadRoleSeconds: [6, 12],
     pauseBetweenMs: 1200,
     discussionSeconds: 240,
     discussionOptions: [120, 180, 240, 300, 420],
