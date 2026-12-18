@@ -97,11 +97,11 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .item.dead { opacity: .45; text-decoration: line-through; }
 
 /* ---------- Inputs ---------- */
-input[type=text], textarea, select {
+input[type=text], input[type=search], textarea, select {
   width: 100%; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px;
   padding: 12px 14px; outline: none; font-size: 16px;
 }
-input[type=text]:focus, textarea:focus { border-color: var(--accent); }
+input[type=text]:focus, input[type=search]:focus, textarea:focus { border-color: var(--accent); }
 textarea { min-height: 50vh; resize: vertical; line-height: 1.6; font-family: inherit; }
 
 /* Toggle chip */
@@ -291,6 +291,9 @@ details[open] summary { margin-bottom: 8px; }
 .loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 55vh; overflow: auto; margin: 10px 0; text-align: left; }
 .loc-grid span { padding: 8px 10px; background: var(--card2); border-radius: 10px; font-size: 14px; }
 .loc-grid.pick { max-height: none; }
+.loc-grid.pick button[hidden] { display: none; }
+.loc-search { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0; }
+.loc-search input { width: 100%; min-height: 54px; font-size: 17px; }
 .loc-grid.pick button { min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1px solid #333a48; background: var(--card2); color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
 .loc-grid.pick button:active { transform: scale(.97); }
 

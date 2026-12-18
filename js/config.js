@@ -5,7 +5,7 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.4.0',
+  version: '1.4.1',
 
   // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
   storage: {

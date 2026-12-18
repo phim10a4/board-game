@@ -168,10 +168,10 @@ SCREENS.wwPeek = (pid) => {
       ${topbar('Xem lại vai')}
       <p class="muted">Chọn tên của bạn. Những người khác đừng nhìn màn hình.</p>
       <div class="list">${wwAlive().map((p) => `<button class="btn block" data-pk="${p.id}">${esc(p.name)}</button>`).join('')}</div>
-      <button class="btn ghost block" id="btnBack">Quay lại</button>
+      <button class="btn ghost block" id="btnPeekBack">Quay lại</button>
     `);
     $$('[data-pk]').forEach((b) => b.onclick = () => go('wwPeek', b.dataset.pk));
-    $('#btnBack').onclick = back;
+    $('#btnPeekBack').onclick = back;
     return;
   }
   const p = wwP(pid);
@@ -179,10 +179,11 @@ SCREENS.wwPeek = (pid) => {
     ${topbar('Xem lại vai')}
     <div class="pass-to"><div class="label">Vai của</div><div class="who">${esc(p.name)}</div></div>
     <div class="reveal-pad" id="pad"><div class="cover"><span class="big">👆</span>Bấm <b>giữ</b> để xem<br>Thả tay ra là ẩn</div>${wwSecretHtml(p)}</div>
-    <button class="btn primary block" id="btnBack">Xong · quay lại ${WW.returnTo === 'wwNightReady' ? 'màn đêm' : 'ban ngày'}</button>
+    <button class="btn primary block" id="btnPeekDone">Xong · quay lại ${WW.returnTo === 'wwNightReady' ? 'màn đêm' : 'ban ngày'}</button>
   `);
   bindHold($('#pad'), () => {});
-  $('#btnBack').onclick = () => { vibrate(20); toast('Đã ẩn vai'); back(); };
+  // Mã nút riêng: không trùng với nút ‹ ở thanh trên (trùng mã thì nút Xong bấm không ăn)
+  $('#btnPeekDone').onclick = () => { vibrate(20); toast('Đã ẩn vai'); back(); };
 };
 
 /* ---------- Đêm ---------- */
@@ -582,7 +583,9 @@ SCREENS.wwHunter = () => {
 SCREENS.wwDay = () => {
   nav.back = confirmQuitGame;
   WW.returnTo = 'wwDay';
-  // Giữ thời gian còn lại khi rời màn (vd. mở Xem lại vai) rồi quay về
+  // Rời màn (vd. mở Xem lại vai) thì đồng hồ vẫn chạy tiếp; quay về thấy đúng thời gian còn lại
+  const wasRunning = !!WW.dayEndAt;
+  if (wasRunning) WW.dayLeft = Math.max(0, Math.ceil((WW.dayEndAt - Date.now()) / 1000));
   const secs = WW.dayLeft ?? D.settings.wwDiscussionSeconds;
   const dead = WW.players.filter((p) => !p.alive);
   const noVote = wwAlive().filter((p) => p.idiotRevealed);
@@ -603,17 +606,22 @@ SCREENS.wwDay = () => {
   const timeEl = $('#dTime'); const startBtn = $('#tStart');
   const timer = new Countdown(secs, {
     onTick: (s) => { timeEl.textContent = fmtTime(s); timeEl.className = timerClass(s); WW.dayLeft = s; },
-    onEnd: () => { startBtn.textContent = '⏰ Hết giờ'; startBtn.disabled = true; WW.dayLeft = 0; Voice.speak(WWC().script.vote); },
+    onEnd: () => { startBtn.textContent = '⏰ Hết giờ'; startBtn.disabled = true; WW.dayLeft = 0; WW.dayEndAt = null; Voice.speak(WWC().script.vote); },
   });
-  if (secs <= 0) { startBtn.textContent = '⏰ Hết giờ'; startBtn.disabled = true; }
-  onLeave(() => { timer.stop(); WW.dayLeft = timer.seconds; });
+  const mark = () => { WW.dayEndAt = timer.running ? Date.now() + timer.seconds * 1000 : null; };
+  if (secs <= 0) {
+    startBtn.textContent = '⏰ Hết giờ'; startBtn.disabled = true; WW.dayEndAt = null;
+    if (wasRunning) Voice.speak(WWC().script.vote);
+  } else if (wasRunning) { timer.start(); startBtn.textContent = '⏸ Tạm dừng'; }
+  onLeave(() => { WW.dayLeft = timer.seconds; mark(); timer.stop(); });
   startBtn.onclick = () => {
     if (timer.running) { timer.pause(); startBtn.textContent = '▶ Tiếp tục'; }
     else { timer.start(); startBtn.textContent = '⏸ Tạm dừng'; }
+    mark();
   };
   timeEl.onclick = () => { if (!startBtn.disabled) startBtn.click(); };
-  $('#tAdd').onclick = () => { timer.add(60); startBtn.disabled = false; if (!timer.running) startBtn.textContent = '▶ Tiếp tục'; };
-  $('#btnVote').onclick = () => { timer.stop(); Current.save('ww', 'wwVote'); go('wwVote'); };
+  $('#tAdd').onclick = () => { timer.add(60); startBtn.disabled = false; if (!timer.running) startBtn.textContent = '▶ Tiếp tục'; mark(); };
+  $('#btnVote').onclick = () => { timer.stop(); WW.dayEndAt = null; Current.save('ww', 'wwVote'); go('wwVote'); };
   $('#btnPeek').onclick = () => go('wwPeek');
   // Chỉ thông tin công khai: ai đã chết, lúc nào, vì sao (không lộ vai, không lộ hành động đêm)
   // Chết theo người yêu trong đêm thì chỉ ghi "chết trong đêm"

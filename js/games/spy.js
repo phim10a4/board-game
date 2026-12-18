@@ -125,7 +125,7 @@ SCREENS.spyReveal = (idx) => {
 function spyLocationsModal() {
   return modal({
     msg: '<b>Các địa điểm có thể</b>',
-    html: `<div class="loc-grid">${spyLocations().map((l) => `<span>${esc(l.name)}</span>`).join('')}</div>`,
+    html: `<div class="loc-grid">${spyLocSorted().map((l) => `<span>${esc(l.name)}</span>`).join('')}</div>`,
     buttons: [{ label: 'Đóng', cls: 'primary', value: true }],
   });
 }
@@ -185,6 +185,9 @@ SCREENS.spyAccuse = (timeUp) => {
   const na = $('#btnNoAgree'); if (na) na.onclick = () => { SP.result = { winner: 'spy', how: 'time' }; Current.save('spy', 'spyResult'); go('spyResult'); };
 };
 
+// Danh sách địa điểm xếp theo A–Z cho dễ tìm
+const spyLocSorted = () => spyLocations().slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
 SCREENS.spyGuess = () => {
   nav.back = () => go('spyPlay');
   const spies = SP.players.filter((p) => p.spy);
@@ -194,8 +197,18 @@ SCREENS.spyGuess = () => {
       ${spies.length > 1 && !spyId ? `<p>Điệp viên nào lật bài?</p><div class="list">${spies.map((p) => `<button class="btn block" data-who="${p.id}">${esc(p.name)}</button>`).join('')}</div>
         <p class="small muted">(Chỉ người thật sự là điệp viên mới được đoán.)</p>` : `
       <p>Chọn địa điểm bạn đoán. <b>Chỉ một lần</b> — sai là thua!</p>
-      <div class="loc-grid pick">${spyLocations().map((l) => `<button data-loc="${esc(l.name)}">${esc(l.name)}</button>`).join('')}</div>`}
+      <div class="loc-search"><input id="locQ" type="search" placeholder="🔍 Gõ vài chữ, VD: bien, cho, hoc…" autocomplete="off"></div>
+      <div class="loc-grid pick">${spyLocSorted().map((l) => `<button data-loc="${esc(l.name)}" data-key="${esc(norm(l.name))}">${esc(l.name)}</button>`).join('')}</div>
+      <p class="muted center" id="locNone" hidden>Không có địa điểm nào khớp.</p>`}
     `);
+    const q = $('#locQ');
+    if (q) q.oninput = () => {
+      // Tìm không cần dấu, khớp mọi từ đã gõ ("cho dem" → "Chợ đêm")
+      const words = norm(q.value).split(' ').filter(Boolean);
+      let shown = 0;
+      $$('[data-loc]').forEach((b) => { const ok = words.every((w) => b.dataset.key.includes(w)); b.hidden = !ok; if (ok) shown++; });
+      $('#locNone').hidden = shown > 0;
+    };
     $$('[data-who]').forEach((b) => b.onclick = () => draw(b.dataset.who));
     $$('[data-loc]').forEach((b) => b.onclick = async () => {
       if (!await ask(`Chốt đáp án: <b>${esc(b.dataset.loc)}</b>?`, 'Chốt')) return;
