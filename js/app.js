@@ -62,15 +62,26 @@ const Store = {
 };
 
 function defaultUcTopics() {
-  return DEFAULT_UNDERCOVER_TOPICS.map((t, i) => ({ id: 'uc' + i, name: t.name, enabled: true, pairs: parsePairs(t.pairs).pairs }));
+  return DEFAULT_UNDERCOVER_TOPICS.map((t) => ({ id: t.id, name: t.name, pairs: parsePairs(t.pairs).pairs }));
 }
 function defaultHuTopics() {
-  const extra = DEFAULT_HEADSUP_EXTRA_TOPICS.map((t, i) => ({ id: 'hux' + i, name: t.name, enabled: true, words: parseWords(t.words) }));
-  const fromUc = DEFAULT_UNDERCOVER_TOPICS.map((t, i) => ({
-    id: 'hu' + i, name: t.name, enabled: true, words: unique(parsePairs(t.pairs).pairs.flat()),
-  }));
+  const extra = DEFAULT_HEADSUP_EXTRA_TOPICS.map((t) => ({ id: t.id, name: t.name, words: parseWords(t.words) }));
+  const fromUc = DEFAULT_UNDERCOVER_TOPICS.map((t) => ({ id: 'hu-' + t.id, name: t.name, words: unique(parsePairs(t.pairs).pairs.flat()) }));
   return [...extra, ...fromUc];
 }
+// Khi kho từ mặc định được cập nhật (WORDS_VERSION tăng): thêm chủ đề mới,
+// làm mới chủ đề mặc định chưa bị sửa; chủ đề người dùng đã sửa/tự tạo giữ nguyên.
+function mergeTopics(stored, defaults) {
+  if (!stored) return defaults;
+  const byId = Object.fromEntries(stored.map((t) => [t.id, t]));
+  const known = new Set(defaults.map((d) => d.id));
+  const result = defaults.map((d) => (byId[d.id] && byId[d.id].edited ? byId[d.id] : d));
+  stored.forEach((t) => { if (!known.has(t.id)) result.push(t); }); // chủ đề tự tạo
+  return result;
+}
+// Chủ đề mặc định bị xóa vẫn giữ một dấu "deleted" để lần cập nhật sau không hiện lại
+const liveTopics = (list) => list.filter((t) => !t.deleted);
+
 const newSession = () => ({ id: uid(), startedAt: Date.now() });
 
 // D = toàn bộ dữ liệu của app
@@ -78,11 +89,18 @@ const D = {};
 function loadData() {
   D.players = Store.get('players', []);
   D.settings = { ...CONFIG.defaults, ...Store.get('settings', {}) };
-  D.ucTopics = Store.get('ucTopics', null) || defaultUcTopics();
-  D.huTopics = Store.get('huTopics', null) || defaultHuTopics();
+  D.ucTopics = Store.get('ucTopics', null);
+  D.huTopics = Store.get('huTopics', null);
+  if (Store.get('wordsVersion', 0) !== WORDS_VERSION || !D.ucTopics || !D.huTopics) {
+    D.ucTopics = mergeTopics(D.ucTopics, defaultUcTopics());
+    D.huTopics = mergeTopics(D.huTopics, defaultHuTopics());
+    save('ucTopics'); save('huTopics'); Store.set('wordsVersion', WORDS_VERSION);
+  }
   D.history = Store.get('history', []);
   D.session = Store.get('session', null) || newSession();
-  D.recentPairs = Store.get('recentPairs', []);
+  // Chống lặp: những cặp/từ đã chơi. Chơi hết cả kho mới quay vòng lại.
+  D.usedPairs = Store.get('usedPairs', []);
+  D.usedWords = Store.get('usedWords', []);
   D.huTeams = Store.get('huTeams', null);
   save('session');
 }
@@ -281,16 +299,6 @@ async function addPlayerDialog() {
   save('players');
   return true;
 }
-function topicChips(topics, countKey) {
-  return `<div class="chips">${topics.map((t) => `<div class="chip ${t.enabled ? 'on' : ''}" data-tid="${t.id}">${esc(t.name)}<span class="count">${t[countKey].length}</span></div>`).join('')}</div>
-  <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="tAll">Chọn hết</button><button class="btn sm ghost" id="tNone">Bỏ hết</button></div>`;
-}
-function bindTopicChips(topics, key, rerender) {
-  $$('[data-tid]').forEach((c) => c.onclick = () => { const t = topics.find((x) => x.id === c.dataset.tid); t.enabled = !t.enabled; save(key); rerender(); });
-  $('#tAll').onclick = () => { topics.forEach((t) => t.enabled = true); save(key); rerender(); };
-  $('#tNone').onclick = () => { topics.forEach((t) => t.enabled = false); save(key); rerender(); };
-}
-
 /* ---------------------------------------------------------------------
  * 6. ĐIỀU HƯỚNG (kể cả nút Back của Android)
  * ------------------------------------------------------------------- */
@@ -415,49 +423,73 @@ SCREENS.players = () => {
  * 9. BỘ TỪ (sửa ngay trong app)
  * ------------------------------------------------------------------- */
 let wordsTab = 'uc';
+// Pool & tiến độ chống lặp
+function ucPool() {
+  const pool = [];
+  liveTopics(D.ucTopics).forEach((t) => t.pairs.forEach((p) => pool.push({ topic: t.name, a: p[0], b: p[1], key: [norm(p[0]), norm(p[1])].sort().join('|') })));
+  return pool;
+}
+const huAllWords = () => unique(liveTopics(D.huTopics).flatMap((t) => t.words));
+function bankProgress(isUC) {
+  if (isUC) { const keys = new Set(D.usedPairs); const pool = ucPool(); return { used: pool.filter((x) => keys.has(x.key)).length, total: pool.length }; }
+  const used = new Set(D.usedWords); const all = huAllWords(); return { used: all.filter((w) => used.has(norm(w))).length, total: all.length };
+}
+
 SCREENS.words = () => {
   const isUC = wordsTab === 'uc';
-  const topics = isUC ? D.ucTopics : D.huTopics;
-  const key = isUC ? 'ucTopics' : 'huTopics';
+  const topics = liveTopics(isUC ? D.ucTopics : D.huTopics);
   const countKey = isUC ? 'pairs' : 'words';
-  const total = topics.reduce((s, t) => s + t[countKey].length, 0);
+  const prog = bankProgress(isUC);
+  const unit = isUC ? 'cặp từ' : 'từ';
   render(`
     ${topbar('Bộ từ')}
     <div class="seg"><button data-tab="uc" class="${isUC ? 'on' : ''}">Undercover</button><button data-tab="hu" class="${!isUC ? 'on' : ''}">Heads Up</button></div>
-    <p class="muted small">${topics.length} chủ đề · ${total} ${isUC ? 'cặp từ' : 'từ'}. Gạt công tắc để bật/tắt chủ đề, chạm vào tên để sửa.</p>
+    <div class="card stack">
+      <div class="row"><div class="grow"><b>${topics.length} chủ đề · ${prog.total} ${unit}</b>
+        <div class="small muted">Đã chơi ${prog.used}/${prog.total} · còn ${prog.total - prog.used} ${unit} chưa gặp</div></div></div>
+      <div class="tilt-meter"><i style="left:0;width:${prog.total ? (prog.used / prog.total) * 100 : 0}%"></i></div>
+      <div class="small muted">Game luôn dùng tất cả chủ đề và ưu tiên ${unit} chưa gặp. Chơi hết cả kho mới bắt đầu lặp lại.</div>
+      <button class="btn sm ghost" id="btnResetUsed">↺ Coi như chưa chơi từ nào</button>
+    </div>
     <div class="list">
-      ${topics.map((t, i) => `
-        <div class="item ${t.enabled ? '' : 'off'}">
-          <label class="switch"><input type="checkbox" data-en="${i}" ${t.enabled ? 'checked' : ''}><span></span></label>
-          <div class="name" data-edit="${i}">${esc(t.name)}</div>
-          <span class="muted small">${t[countKey].length}</span>
-          <button class="iconbtn" data-edit="${i}">✏️</button>
+      ${topics.map((t) => `
+        <div class="item" data-edit="${t.id}">
+          <div class="name">${esc(t.name)}</div>
+          <span class="muted small">${t[countKey].length}${t.edited ? ' · đã sửa' : ''}</span>
+          <button class="iconbtn">✏️</button>
         </div>`).join('')}
     </div>
     <button class="btn primary block" id="btnNewTopic">+ Thêm chủ đề</button>
-    <button class="btn ghost block" id="btnResetTopics">Khôi phục bộ từ mặc định (${isUC ? 'Undercover' : 'Heads Up'})</button>
+    <button class="btn ghost block" id="btnResetTopics">Khôi phục kho từ mặc định (${isUC ? 'Undercover' : 'Heads Up'})</button>
   `);
+  const key = isUC ? 'ucTopics' : 'huTopics';
   $$('[data-tab]').forEach((b) => b.onclick = () => { wordsTab = b.dataset.tab; go('words'); });
-  $$('[data-en]').forEach((el) => el.onchange = () => { topics[+el.dataset.en].enabled = el.checked; save(key); go('words'); });
-  $$('[data-edit]').forEach((el) => el.onclick = () => go('topicEdit', { tab: wordsTab, idx: +el.dataset.edit }));
+  $$('[data-edit]').forEach((el) => el.onclick = () => go('topicEdit', { tab: wordsTab, id: el.dataset.edit }));
+  $('#btnResetUsed').onclick = async () => {
+    if (!await ask(`Đặt lại tiến độ ${isUC ? 'Undercover' : 'Heads Up'}?\nCác ${unit} đã chơi sẽ có thể xuất hiện lại ngay.`, 'Đặt lại')) return;
+    if (isUC) { D.usedPairs = []; save('usedPairs'); } else { D.usedWords = []; save('usedWords'); }
+    go('words');
+  };
   $('#btnNewTopic').onclick = async () => {
     const name = await promptText('Tên chủ đề mới', '', 'VD: Bạn bè trong nhóm');
     if (!name) return;
-    topics.push(isUC ? { id: uid(), name, enabled: true, pairs: [] } : { id: uid(), name, enabled: true, words: [] });
-    save(key); go('topicEdit', { tab: wordsTab, idx: topics.length - 1 });
+    const t = isUC ? { id: uid(), name, pairs: [], edited: true } : { id: uid(), name, words: [], edited: true };
+    D[key].push(t); save(key); go('topicEdit', { tab: wordsTab, id: t.id });
   };
   $('#btnResetTopics').onclick = async () => {
-    if (!await ask('Khôi phục bộ từ mặc định?\nMọi chủ đề và từ bạn đã sửa/thêm ở mục này sẽ mất.', 'Khôi phục', 'bad')) return;
+    if (!await ask('Khôi phục kho từ mặc định?\nMọi chủ đề và từ bạn đã sửa/thêm ở mục này sẽ mất.', 'Khôi phục', 'bad')) return;
     if (isUC) D.ucTopics = defaultUcTopics(); else D.huTopics = defaultHuTopics();
     save(key); toast('Đã khôi phục'); go('words');
   };
 };
 
-SCREENS.topicEdit = ({ tab, idx }) => {
+SCREENS.topicEdit = ({ tab, id }) => {
   const isUC = tab === 'uc';
   const topics = isUC ? D.ucTopics : D.huTopics;
   const key = isUC ? 'ucTopics' : 'huTopics';
+  const idx = topics.findIndex((x) => x.id === id);
   const t = topics[idx];
+  if (!t) { go('words'); return; }
   const original = isUC ? t.pairs.map((p) => `${p[0]} | ${p[1]}`).join('\n') : t.words.join('\n');
   render(`
     ${topbar('Sửa chủ đề')}
@@ -470,7 +502,7 @@ SCREENS.topicEdit = ({ tab, idx }) => {
   nav.back = async () => { if (!dirty() || await ask('Bỏ các thay đổi chưa lưu?', 'Bỏ', 'bad')) go('words'); };
   $('#btnSave').onclick = () => {
     const name = $('#tName').value.trim() || t.name;
-    t.name = name;
+    t.name = name; t.edited = true;
     if (isUC) {
       const { pairs, bad } = parsePairs($('#tText').value);
       t.pairs = pairs;
@@ -483,7 +515,11 @@ SCREENS.topicEdit = ({ tab, idx }) => {
   };
   $('#btnDel').onclick = async () => {
     if (!await ask(`Xóa chủ đề <b>${esc(t.name)}</b>?`, 'Xóa', 'bad')) return;
-    topics.splice(idx, 1); save(key); go('words');
+    // Chủ đề mặc định: giữ dấu "đã xóa" để bản cập nhật kho từ sau không thêm lại
+    const defaultIds = (isUC ? defaultUcTopics() : defaultHuTopics()).map((x) => x.id);
+    if (defaultIds.includes(t.id)) topics[idx] = { id: t.id, name: t.name, deleted: true, edited: true, [isUC ? 'pairs' : 'words']: [] };
+    else topics.splice(idx, 1);
+    save(key); go('words');
   };
 };
 
@@ -559,7 +595,7 @@ SCREENS.settings = () => {
       ${sw('keepScreenOn', 'Giữ màn hình sáng khi chơi')}
     </div>
     <div class="card stack"><h2>Undercover</h2>
-      ${sw('mrWhiteOn', 'Có Mr. White', 'Áp dụng từ 5 người trở lên')}
+      ${sw('mrWhiteOn', 'Gợi ý chia vai có Mr. White', 'Từ 5 người trở lên · vẫn chỉnh tay được ở màn thiết lập')}
       <div><b>Thời gian tranh luận</b></div>
       ${seg('ucDebateSeconds', [60, 90, 120, 180], (o) => fmtTime(o))}
     </div>
@@ -679,14 +715,28 @@ const ROLE = {
   white: { label: 'Mr. White', emoji: '👻', cls: 'white' },
 };
 
-function ucComposition(n, whiteOn) {
+// Gợi ý chia vai theo bảng trong CONFIG
+function ucSuggested(n, whiteOn) {
   const table = CONFIG.undercover.roles;
   const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
   const k = keys.filter((x) => x <= n).pop() ?? keys[0];
   const row = table[k];
   const spy = row.spy;
   const white = whiteOn ? row.white : 0;
-  return { spy, white, civ: n - spy - white, whiteAvailable: row.white > 0 };
+  return { spy, white, civ: n - spy - white };
+}
+function ucCompValid(n, c) {
+  const C = CONFIG.undercover;
+  return c.spy >= C.minSpies && c.white >= 0 && c.white <= C.maxWhite
+    && c.civ - (c.spy + c.white) >= C.minCivilianLead && c.civ + c.spy + c.white === n;
+}
+// Người chơi chỉnh tay (giữ đến khi đổi số người)
+let ucCompOverride = null;
+function ucComposition(n) {
+  const o = ucCompOverride;
+  if (o && o.n === n && ucCompValid(n, o)) return { spy: o.spy, white: o.white, civ: o.civ, custom: true };
+  ucCompOverride = null;
+  return { ...ucSuggested(n, D.settings.mrWhiteOn), custom: false };
 }
 const compBadges = (c) => `<div class="comp"><span class="badge civ">🙂 ${c.civ} Dân</span><span class="badge spy">🕵️ ${c.spy} Gián điệp</span>${c.white ? `<span class="badge white">👻 ${c.white} Mr. White</span>` : ''}</div>`;
 const ucWord = (p) => (p.role === 'civ' ? UC.civWord : p.role === 'spy' ? UC.spyWord : null);
@@ -694,23 +744,36 @@ const ucWord = (p) => (p.role === 'civ' ? UC.civWord : p.role === 'spy' ? UC.spy
 SCREENS.ucSetup = () => {
   const C = CONFIG.undercover;
   const n = activePlayers().length;
-  const comp = ucComposition(n, D.settings.mrWhiteOn);
-  const topicsOn = D.ucTopics.filter((t) => t.enabled && t.pairs.length);
+  const okN = n >= C.minPlayers && n <= C.maxPlayers;
+  const comp = ucComposition(n);
+  const sug = ucSuggested(n, D.settings.mrWhiteOn);
+  const poolSize = ucPool().length;
   let err = '';
   if (n < C.minPlayers) err = `Cần ít nhất ${C.minPlayers} người (đang chọn ${n}).`;
   else if (n > C.maxPlayers) err = `Tối đa ${C.maxPlayers} người (đang chọn ${n}).`;
-  else if (!topicsOn.length) err = 'Hãy chọn ít nhất 1 chủ đề.';
+  else if (!poolSize) err = 'Kho từ Undercover đang trống.';
+  const can = (spy, white) => ucCompValid(n, { spy, white, civ: n - spy - white });
+  const stepper = (key, label, val) => {
+    const t = (d) => (key === 'spy' ? can(val + d, comp.white) : can(comp.spy, val + d));
+    return `<div class="item"><div class="grow"><b>${label}</b></div>
+      <button class="iconbtn" data-step="${key}" data-d="-1" ${t(-1) ? '' : 'disabled'}>−</button>
+      <b style="min-width:28px;text-align:center;font-size:20px">${val}</b>
+      <button class="iconbtn" data-step="${key}" data-d="1" ${t(1) ? '' : 'disabled'}>+</button></div>`;
+  };
   render(`
     ${topbar('Undercover')}
     <div class="card"><h2>Người chơi · ${n}</h2>${playerChips()}
       <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="btnAddPlayer">+ Thêm</button><span class="muted small">Chạm tên để bật/tắt</span></div>
     </div>
-    <div class="card stack"><h2>Vai trong ván</h2>
-      ${n >= C.minPlayers && n <= C.maxPlayers ? compBadges(comp) : '<p class="muted">—</p>'}
-      <div class="item ${comp.whiteAvailable ? '' : 'off'}"><div class="grow"><b>Có Mr. White</b><div class="small muted">${comp.whiteAvailable ? 'Không có từ, phải đoán' : `Với ${n} người không có Mr. White`}</div></div>
-        <label class="switch"><input type="checkbox" id="swWhite" ${D.settings.mrWhiteOn ? 'checked' : ''} ${comp.whiteAvailable ? '' : 'disabled'}><span></span></label></div>
+    <div class="card stack"><h2>Vai trong ván ${comp.custom ? '· đã chỉnh' : '· gợi ý'}</h2>
+      ${okN ? `${compBadges(comp)}
+        ${stepper('spy', '🕵️ Gián điệp', comp.spy)}
+        ${stepper('white', '👻 Mr. White', comp.white)}
+        <div class="small muted">Dân thường = ${n} − Gián điệp − Mr. White. Dân luôn phải đông hơn phe kia.</div>
+        ${comp.custom ? `<button class="btn sm ghost" id="btnSuggest">↺ Về gợi ý (${sug.civ} Dân · ${sug.spy} Gián điệp${sug.white ? ` · ${sug.white} Mr. White` : ''})</button>` : ''}`
+      : '<p class="muted">—</p>'}
     </div>
-    <div class="card"><h2>Chủ đề</h2>${topicChips(D.ucTopics, 'pairs')}</div>
+    <p class="small muted center">Từ lấy ngẫu nhiên trong toàn bộ kho (${poolSize} cặp), ưu tiên cặp chưa chơi.</p>
     <details class="card"><summary><b>Luật chơi nhanh</b></summary>
       <p class="small">Dân thường cùng nhận 1 từ, Gián điệp nhận từ gần giống (không biết mình là gián điệp). Mr. White không có từ.</p>
       <p class="small">Mỗi vòng, lần lượt mỗi người nói 1 câu mô tả từ của mình (đừng lộ quá!). Sau đó tranh luận và bỏ phiếu loại 1 người.</p>
@@ -722,8 +785,15 @@ SCREENS.ucSetup = () => {
   `);
   const re = () => go('ucSetup');
   bindPlayerChips(re);
-  bindTopicChips(D.ucTopics, 'ucTopics', re);
-  $('#swWhite').onchange = (e) => { D.settings.mrWhiteOn = e.target.checked; save('settings'); re(); };
+  $$('[data-step]').forEach((b) => b.onclick = () => {
+    const c = { spy: comp.spy, white: comp.white };
+    c[b.dataset.step] += +b.dataset.d;
+    c.civ = n - c.spy - c.white;
+    if (!ucCompValid(n, c)) return;
+    ucCompOverride = (c.spy === sug.spy && c.white === sug.white) ? null : { n, ...c };
+    re();
+  });
+  const bs = $('#btnSuggest'); if (bs) bs.onclick = () => { ucCompOverride = null; re(); };
   $('#btnStart').onclick = ucStart;
 };
 
@@ -736,22 +806,21 @@ function ucPickStarter(st) {
 function ucStart() {
   const C = CONFIG.undercover;
   const players = activePlayers();
-  const comp = ucComposition(players.length, D.settings.mrWhiteOn);
-  const pool = [];
-  D.ucTopics.filter((t) => t.enabled).forEach((t) => t.pairs.forEach((p) => pool.push({ topic: t.name, a: p[0], b: p[1] })));
-  if (!pool.length) { tell('Chủ đề đã chọn chưa có cặp từ nào.'); return; }
-  const key = (x) => norm(x.a) + '|' + norm(x.b);
-  let fresh = pool.filter((x) => !D.recentPairs.includes(key(x)));
-  if (!fresh.length) { fresh = pool; D.recentPairs = []; }
+  const comp = ucComposition(players.length);
+  const pool = ucPool();
+  if (!pool.length) { tell('Kho từ Undercover đang trống.'); return; }
+  // Chống lặp: chỉ bốc trong các cặp chưa chơi; hết cả kho mới quay vòng
+  const used = new Set(D.usedPairs);
+  let fresh = pool.filter((x) => !used.has(x.key));
+  if (!fresh.length) { fresh = pool; D.usedPairs = []; toast('Đã chơi hết kho từ — bắt đầu vòng mới!'); }
   const pair = pick(fresh);
-  D.recentPairs.push(key(pair));
-  D.recentPairs = D.recentPairs.slice(-C.avoidRepeatLastPairs); save('recentPairs');
+  D.usedPairs.push(pair.key); save('usedPairs');
   const swap = C.swapWordsRandomly && Math.random() < 0.5;
   const roles = shuffle([...Array(comp.civ).fill('civ'), ...Array(comp.spy).fill('spy'), ...Array(comp.white).fill('white')]);
   UC = {
     id: uid(), topic: pair.topic,
     civWord: swap ? pair.b : pair.a, spyWord: swap ? pair.a : pair.b,
-    comp, round: 1, revealIdx: 0, eliminated: [], winner: null, saved: false,
+    comp: { civ: comp.civ, spy: comp.spy, white: comp.white }, round: 1, revealIdx: 0, eliminated: [], winner: null, saved: false,
     players: players.map((p, i) => ({ id: p.id, name: p.name, role: roles[i], alive: true, outRound: null })),
   };
   UC.starter = ucPickStarter(UC);
@@ -1009,11 +1078,11 @@ SCREENS.huSetup = () => {
   const maxTeams = Math.max(2, Math.min(H.maxTeamCount, Math.floor(n / 2)));
   let teamCount = D.huTeams ? Math.min(D.huTeams.length, maxTeams) : Math.min(H.defaultTeamCount, maxTeams);
   if (teamMode && n >= 4) huEnsureTeams(teamCount);
-  const topicsOn = D.huTopics.filter((t) => t.enabled && t.words.length);
+  const wordCount = huAllWords().length;
   let err = '';
   if (n < H.minPlayers) err = `Cần ít nhất ${H.minPlayers} người.`;
   else if (teamMode && n < 4) err = 'Chia đội cần ít nhất 4 người.';
-  else if (!topicsOn.length) err = 'Hãy chọn ít nhất 1 chủ đề.';
+  else if (!wordCount) err = 'Kho từ Heads Up đang trống.';
   const teamsHtml = teamMode && n >= 4 ? `
     <div class="seg">${Array.from({ length: maxTeams - 1 }, (_, i) => i + 2).map((c) => `<button data-tc="${c}" class="${c === teamCount ? 'on' : ''}">${c} đội</button>`).join('')}</div>
     ${D.huTeams.map((t, i) => `<div class="item"><span class="badge" style="background:${H.teamColors[i]}33;color:${H.teamColors[i]}">${H.teamNames[i]}</span><div class="grow small">${t.map((id) => esc(playerName(id))).join(', ')}</div></div>`).join('')}
@@ -1031,7 +1100,7 @@ SCREENS.huSetup = () => {
       <h2 style="margin-top:6px">Mỗi người đoán</h2>
       <div class="seg">${H.turnsOptions.map((o) => `<button data-turns="${o}" class="${S.huTurnsPerPlayer === o ? 'on' : ''}">${o} lượt</button>`).join('')}</div>
     </div>
-    <div class="card"><h2>Chủ đề</h2>${topicChips(D.huTopics, 'words')}</div>
+    <p class="small muted center">Từ lấy ngẫu nhiên trong toàn bộ kho (${wordCount} từ), ưu tiên từ chưa gặp.</p>
     <details class="card"><summary><b>Cách chơi</b></summary>
       <p class="small">Người đoán cầm máy nằm ngang, áp lên trán (màn hình hướng ra ngoài). ${teamMode ? 'Đồng đội' : 'Mọi người'} diễn tả từ trên màn hình (không nói chính từ đó).</p>
       <p class="small">Đoán đúng: <b>cúi đầu</b> (úp màn hình xuống). Bỏ qua: <b>ngửa đầu</b>. Hoặc chạm nửa phải = Đúng, nửa trái = Bỏ qua.</p>
@@ -1041,7 +1110,6 @@ SCREENS.huSetup = () => {
   `);
   const re = () => go('huSetup');
   bindPlayerChips(re);
-  bindTopicChips(D.huTopics, 'huTopics', re);
   $$('[data-mode]').forEach((b) => b.onclick = () => { huTeamMode = b.dataset.mode === 'team'; re(); });
   $$('[data-tc]').forEach((b) => b.onclick = () => { huShuffleTeams(+b.dataset.tc); re(); });
   $$('[data-dur]').forEach((b) => b.onclick = () => { S.huRoundSeconds = +b.dataset.dur; save('settings'); re(); });
@@ -1050,8 +1118,13 @@ SCREENS.huSetup = () => {
   $('#btnStart').onclick = () => huStart(teamMode && n >= 4);
 };
 
+// Bộ bài: từ chưa gặp xếp trước (xáo trộn), từ đã gặp xếp sau
 function huBuildDeck() {
-  return shuffle(unique(D.huTopics.filter((t) => t.enabled).flatMap((t) => t.words)));
+  const used = new Set(D.usedWords);
+  const all = shuffle(huAllWords());
+  const fresh = all.filter((w) => !used.has(norm(w)));
+  if (!fresh.length) { D.usedWords = []; save('usedWords'); return all; }
+  return [...fresh, ...all.filter((w) => used.has(norm(w)))];
 }
 function huStart(teamMode) {
   const H = CONFIG.headsUp; const S = D.settings;
@@ -1079,8 +1152,10 @@ function huStart(teamMode) {
   go('huIntro');
 }
 function huDraw() {
-  if (HU.deckIdx >= HU.deck.length) { HU.deck = shuffle(HU.deck); HU.deckIdx = 0; }
-  return HU.deck[HU.deckIdx++];
+  if (HU.deckIdx >= HU.deck.length) { HU.deck = huBuildDeck(); HU.deckIdx = 0; }
+  const w = HU.deck[HU.deckIdx++];
+  D.usedWords.push(norm(w)); save('usedWords');
+  return w;
 }
 const huName = (pid) => (HU.players.find((p) => p.id === pid) || {}).name || '?';
 function huMiniBoard() {

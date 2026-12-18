@@ -15,7 +15,7 @@ const CONFIG = {
     soundOn: true,          // âm thanh báo
     vibrateOn: true,        // rung
     keepScreenOn: true,     // giữ màn hình sáng khi đang chơi
-    mrWhiteOn: true,        // Undercover: bật Mr. White
+    mrWhiteOn: true,        // Undercover: gợi ý chia vai có Mr. White
     tiltInvert: false,      // Heads Up: đảo chiều nghiêng (nếu máy nhận ngược)
     huRoundSeconds: 60,     // Heads Up: thời gian mỗi lượt
     huTurnsPerPlayer: 1,    // Heads Up: mỗi người đoán mấy lượt
@@ -46,6 +46,10 @@ const CONFIG = {
       11: { spy: 3, white: 1 },
       12: { spy: 3, white: 1 },
     },
+    // Giới hạn khi chỉnh tay số vai ở màn thiết lập (bảng trên chỉ là gợi ý mặc định)
+    minSpies: 1,                  // ít nhất bao nhiêu gián điệp
+    maxWhite: 2,                  // nhiều nhất bao nhiêu Mr. White
+    minCivilianLead: 1,           // Dân phải nhiều hơn (Gián điệp + Mr. White) ít nhất bấy nhiêu người
     swapWordsRandomly: true,      // ngẫu nhiên từ nào là của dân / gián điệp
     mrWhiteCanStart: false,       // Mr. White có được nói đầu tiên không
     revealRoleOnElimination: true,// bị loại thì lộ vai
@@ -56,7 +60,7 @@ const CONFIG = {
     // Khi phe thắng: tính điểm cho cả người đã bị loại trong phe đó?
     pointsIncludeEliminated: true,
     points: { civilian: 2, spy: 10, white: 6 },
-    avoidRepeatLastPairs: 120,    // không lặp lại N cặp từ gần nhất
+    // Chống lặp: app nhớ mọi cặp đã chơi, chơi hết cả kho mới quay vòng (xem màn "Bộ từ")
   },
 
   // ---------- HEADS UP ----------
