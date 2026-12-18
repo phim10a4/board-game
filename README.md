@@ -2,8 +2,7 @@
 
 App trò chơi nhóm, chuyền tay một điện thoại, app làm quản trò. Chạy offline, cài được ra màn hình chính (PWA). Giao diện tiếng Việt, nền tối.
 
-**Đang có:** Undercover, Heads Up, Ma Sói Một Đêm (app đọc lời quản trò bằng giọng tiếng Việt có sẵn trên máy), Ai là Điệp viên?.
-**Sắp làm:** Ma Sói đầy đủ.
+**Đang có:** Undercover, Heads Up, Ma Sói Một Đêm, Ma Sói (nhiều đêm: Sói, Tiên tri, Bảo vệ, Phù thủy, Thợ săn, Dân làng), Ai là Điệp viên?. Hai trò Ma Sói có app đọc lời quản trò bằng giọng tiếng Việt có sẵn trên máy, chỉnh được tốc độ đọc.
 
 ## Chạy thử trên máy tính
 
@@ -27,7 +26,8 @@ Vào repo → **Settings → Pages**, chọn **Deploy from a branch**, nhánh `m
 | `js/app.js` | Khung app: điều hướng, hộp thoại, âm thanh, giọng đọc, các màn chung, Undercover và Heads Up. |
 | `js/games/onenight.js` | Ma Sói Một Đêm. |
 | `js/games/spy.js` | Ai là Điệp viên? |
-| `js/spy-locations.js` | 58 địa điểm cho Ai là Điệp viên?, mỗi nơi 8 vai. Thêm địa điểm: thêm một dòng. |
+| `js/games/werewolf.js` | Ma Sói (nhiều đêm). |
+| `js/spy-locations.js` | 100 địa điểm cho Ai là Điệp viên?, mỗi nơi 8 vai. Thêm địa điểm: thêm một dòng. |
 | `css/style.css` | Giao diện tối. |
 | `sw.js` | Lưu sẵn app để chạy offline. **Tăng `VERSION` mỗi lần phát hành.** |
 | `mockups/` | Ảnh chụp các màn hình. |

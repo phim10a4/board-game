@@ -1,6 +1,6 @@
 /* Service worker: lưu sẵn toàn bộ app để chạy offline.
  * Mỗi lần phát hành bản mới: tăng VERSION (khớp CONFIG.version) để máy người chơi nhận bản mới. */
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const CACHE = 'party-games-' + VERSION;
 const ASSETS = [
   './',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/spy-locations.js',
   './js/games/onenight.js',
   './js/games/spy.js',
+  './js/games/werewolf.js',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

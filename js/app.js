@@ -102,7 +102,7 @@ function addHistory(entry) {
 // Ván đang chơi dở (để mở lại app vẫn chơi tiếp được)
 const Current = {
   save(game, screen, arg) { Store.set('current', { game, screen, arg, state: Current.state(game) }); },
-  state(game) { return { uc: () => UC, hu: () => HU, on: () => ON, spy: () => SP }[game](); },
+  state(game) { return { uc: () => UC, hu: () => HU, on: () => ON, spy: () => SP, ww: () => WW }[game](); },
   get() { return Store.get('current', null); },
   clear() { Store.del('current'); },
 };
@@ -169,11 +169,11 @@ const Voice = {
         const u = new SpeechSynthesisUtterance(text);
         const v = this.voice();
         u.lang = CONFIG.voice.lang; if (v) u.voice = v;
-        u.rate = CONFIG.voice.rate; u.pitch = CONFIG.voice.pitch;
+        u.rate = D.settings.voiceRate || 1; u.pitch = CONFIG.voice.pitch;
         let done = false;
         const fin = () => { if (!done) { done = true; clearTimeout(t); resolve(); } };
         // Phòng khi máy không báo đọc xong: ước lượng theo độ dài câu
-        const t = setTimeout(fin, 2500 + text.length * 120);
+        const t = setTimeout(fin, 2500 + text.length * 120 / (D.settings.voiceRate || 1));
         u.onend = fin; u.onerror = fin;
         speechSynthesis.speak(u);
       } catch (e) { resolve(); }
@@ -181,6 +181,19 @@ const Voice = {
   },
   stop() { if (this.supported()) { try { speechSynthesis.cancel(); } catch (e) { /* bỏ qua */ } } },
 };
+// Nút chọn tốc độ đọc (dùng ở Cài đặt và màn thiết lập Ma Sói). Chọn xong đọc thử luôn, không tải lại màn.
+const VOICE_SAMPLE = 'Màn đêm buông xuống. Cả làng hãy nhắm mắt lại.';
+function voiceRateSeg() {
+  const V = CONFIG.voice;
+  return `<div class="seg">${V.rateOptions.map((o) => `<button data-rate="${o}" class="${D.settings.voiceRate === o ? 'on' : ''}">${V.rateLabels[o] || o + '×'}</button>`).join('')}</div>`;
+}
+function bindVoiceRate() {
+  $$('[data-rate]').forEach((b) => b.onclick = () => {
+    D.settings.voiceRate = +b.dataset.rate; save('settings');
+    $$('[data-rate]').forEach((x) => x.classList.toggle('on', x === b));
+    Voice.speak(VOICE_SAMPLE, true);
+  });
+}
 if (Voice.supported()) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 
 /* ---------------------------------------------------------------------
@@ -364,6 +377,7 @@ SCREENS.home = () => {
     <div class="gamecard" id="gUC"><div class="emoji">🕵️</div><div><h3>Undercover</h3><p>${CONFIG.undercover.minPlayers}–${CONFIG.undercover.maxPlayers} người · ai là kẻ có từ khác?</p></div></div>
     <div class="gamecard alt" id="gHU"><div class="emoji">🤳</div><div><h3>Heads Up</h3><p>${CONFIG.headsUp.minPlayers}+ người · áp máy lên trán, đoán từ</p></div></div>
     <div class="gamecard g-night" id="gON"><div class="emoji">🐺</div><div><h3>Ma Sói Một Đêm</h3><p>${CONFIG.oneNight.minPlayers}–${CONFIG.oneNight.maxPlayers} người · 1 đêm, app đọc lời quản trò</p></div></div>
+    <div class="gamecard g-ww" id="gWW"><div class="emoji">🌕</div><div><h3>Ma Sói</h3><p>${CONFIG.werewolf.minPlayers}–${CONFIG.werewolf.maxPlayers} người · nhiều đêm, Bảo vệ, Phù thủy, Thợ săn…</p></div></div>
     <div class="gamecard g-spy" id="gSPY"><div class="emoji">🕶️</div><div><h3>Ai là Điệp viên?</h3><p>${CONFIG.spy.minPlayers}–${CONFIG.spy.maxPlayers} người · hỏi đáp tìm kẻ không biết địa điểm</p></div></div>
     <div class="menu-grid">
       <button class="btn" id="mPlayers"><span>👥</span>Người chơi (${activePlayers().length}/${D.players.length})</button>
@@ -372,12 +386,12 @@ SCREENS.home = () => {
       <button class="btn ${Upd.available ? 'has-dot' : ''}" id="mSettings"><span>⚙️</span>Cài đặt</button>
     </div>
     ${installEvt ? `<button class="btn ghost block" id="btnInstall">📲 Cài vào màn hình chính</button>` : ''}
-    <p class="muted small center">Sắp có: Ma Sói đầy đủ</p>
   `);
   $('#gUC').onclick = () => go('ucSetup');
   $('#gHU').onclick = () => go('huSetup');
   $('#gON').onclick = () => go('onSetup');
   $('#gSPY').onclick = () => go('spySetup');
+  $('#gWW').onclick = () => go('wwSetup');
   $('#mPlayers').onclick = () => go('players');
   $('#mWords').onclick = () => go('words');
   $('#mHistory').onclick = () => go('history');
@@ -387,8 +401,8 @@ SCREENS.home = () => {
   if (installEvt) $('#btnInstall').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; go('home'); };
 };
 
-const GAME_NAMES = { uc: 'Undercover', hu: 'Heads Up', on: 'Ma Sói Một Đêm', spy: 'Ai là Điệp viên?' };
-const HISTORY_ICONS = { undercover: '🕵️', headsup: '🤳', onenight: '🐺', spy: '🕶️' };
+const GAME_NAMES = { uc: 'Undercover', hu: 'Heads Up', on: 'Ma Sói Một Đêm', spy: 'Ai là Điệp viên?', ww: 'Ma Sói' };
+const HISTORY_ICONS = { undercover: '🕵️', headsup: '🤳', onenight: '🐺', spy: '🕶️', werewolf: '🌕' };
 function resumeGame(cur) {
   Wake.on();
   if (cur.game === 'uc') { UC = cur.state; go(cur.screen, cur.arg); }
@@ -396,6 +410,8 @@ function resumeGame(cur) {
   // Ma Sói: đang chia bài hoặc đang đêm thì chia lại từ đầu (bài đêm đã có thể bị đổi)
   else if (cur.game === 'on') { ON = cur.state; go(cur.screen, cur.arg); }
   else if (cur.game === 'spy') { SP = cur.state; go(cur.screen, cur.arg); }
+  // Ma Sói đầy đủ: đang giữa đêm thì làm lại đêm đó từ đầu (hành động trong đêm chưa được tính)
+  else if (cur.game === 'ww') { WW = cur.state; go(cur.screen === 'wwNight' ? 'wwNightReady' : cur.screen, cur.arg); }
 }
 
 /* ---------------------------------------------------------------------
@@ -638,6 +654,9 @@ SCREENS.settings = () => {
     </div>
     <div class="card stack"><h2>Ma Sói</h2>
       ${sw('voiceOn', 'Giọng đọc quản trò', Voice.supported() ? (Voice.hasVietnamese() ? 'Dùng giọng tiếng Việt có sẵn trên máy' : 'Máy chưa có giọng tiếng Việt · cài trong Cài đặt › Chuyển văn bản thành giọng nói') : 'Trình duyệt không hỗ trợ đọc to')}
+      <div><b>Tốc độ đọc</b></div>
+      ${voiceRateSeg()}
+      <button class="btn ghost" id="btnVoiceTest">🔊 Nghe thử</button>
     </div>
     <div class="card stack"><h2>Phiên bản</h2>
       <div class="item"><div class="grow"><b>Đang dùng bản ${esc(CONFIG.version)}</b>
@@ -656,6 +675,8 @@ SCREENS.settings = () => {
   $$('[data-set]').forEach((el) => el.onchange = () => { S[el.dataset.set] = el.checked; save('settings'); if (el.dataset.set === 'soundOn' && el.checked) Sound.go(); });
   $$('[data-seg]').forEach((el) => el.onclick = () => { S[el.dataset.seg] = +el.dataset.v; save('settings'); go('settings'); });
   $('#btnTilt').onclick = () => go('tiltTest');
+  bindVoiceRate();
+  $('#btnVoiceTest').onclick = () => Voice.speak(VOICE_SAMPLE, true);
   $('#btnExport').onclick = () => {
     const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
     const a = document.createElement('a');

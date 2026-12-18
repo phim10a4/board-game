@@ -5,7 +5,7 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.2.1',
+  version: '1.3.0',
 
   // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
   storage: {
@@ -28,6 +28,9 @@ const CONFIG = {
     onPhaseSeconds: 15,     // Ma Sói Một Đêm: mỗi vai thức bao lâu
     onDiscussionSeconds: 300, // Ma Sói Một Đêm: thời gian thảo luận ban ngày
     spyRoundSeconds: 480,   // Điệp viên: thời gian mỗi ván
+    voiceRate: 1.25,        // tốc độ giọng đọc quản trò (1 = bình thường của máy)
+    wwDiscussionSeconds: 240, // Ma Sói đầy đủ: thời gian thảo luận mỗi ngày
+    wwPhaseSeconds: 20,     // Ma Sói đầy đủ: thời gian tối đa mỗi vai thức dậy
   },
 
   // ---------- Đồng hồ đếm ngược ----------
@@ -94,7 +97,8 @@ const CONFIG = {
   // ---------- GIỌNG ĐỌC QUẢN TRÒ (giọng tiếng Việt có sẵn trên máy, không cần mạng) ----------
   voice: {
     lang: 'vi-VN',
-    rate: 0.95,                   // tốc độ đọc (1 = bình thường)
+    rateOptions: [1, 1.25, 1.5, 1.75],  // các mức tốc độ cho chọn ở Cài đặt (D.settings.voiceRate)
+    rateLabels: { 1: 'Chậm', 1.25: 'Vừa', 1.5: 'Nhanh', 1.75: 'Rất nhanh' },
     pitch: 1,
   },
 
@@ -164,6 +168,68 @@ const CONFIG = {
     showRoles: true,              // dân thường được giao thêm vai ở địa điểm
     // Bắt nhầm người thì điệp viên thắng; bắt đúng 1 điệp viên là dân thắng
     points: { spyCaughtCivilian: 2, spyWinsByGuess: 4, spyWinsByTime: 2, spyWinsByWrongAccuse: 3 },
+  },
+
+  // ---------- MA SÓI ĐẦY ĐỦ (nhiều đêm, app làm quản trò) ----------
+  werewolf: {
+    minPlayers: 5,
+    maxPlayers: 14,
+    // team: village (phe Dân) · wolf (phe Sói). max: tối đa bao nhiêu người giữ vai này
+    roles: {
+      wolf:     { name: 'Sói',       emoji: '🐺', team: 'wolf',    max: 4, desc: 'Mỗi đêm cùng đồng bọn chọn 1 người để cắn. Thắng khi số Sói bằng hoặc nhiều hơn số người còn lại.' },
+      seer:     { name: 'Tiên tri',  emoji: '🔮', team: 'village', max: 1, desc: 'Mỗi đêm soi 1 người, biết người đó có phải Sói không.' },
+      guard:    { name: 'Bảo vệ',    emoji: '🛡️', team: 'village', max: 1, desc: 'Mỗi đêm bảo vệ 1 người khỏi bị Sói cắn. Không được bảo vệ cùng 1 người 2 đêm liền.' },
+      witch:    { name: 'Phù thủy',  emoji: '🧙', team: 'village', max: 1, desc: 'Có 1 bình cứu (cứu người bị Sói cắn) và 1 bình độc (giết 1 người). Mỗi bình dùng 1 lần cả ván.' },
+      hunter:   { name: 'Thợ săn',   emoji: '🏹', team: 'village', max: 1, desc: 'Khi chết được bắn chết 1 người bất kỳ.' },
+      villager: { name: 'Dân làng',  emoji: '🧑‍🌾', team: 'village', max: 10, desc: 'Không có năng lực. Ban ngày suy luận và bỏ phiếu tìm Sói.' },
+    },
+    // Gợi ý bộ vai theo số người (tổng = số người). Chỉnh tay được ở màn thiết lập.
+    suggested: {
+      5:  { wolf: 1, seer: 1, guard: 1, villager: 2 },
+      6:  { wolf: 2, seer: 1, guard: 1, villager: 2 },
+      7:  { wolf: 2, seer: 1, guard: 1, villager: 3 },
+      8:  { wolf: 2, seer: 1, guard: 1, witch: 1, villager: 3 },
+      9:  { wolf: 2, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 3 },
+      10: { wolf: 3, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 3 },
+      11: { wolf: 3, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 4 },
+      12: { wolf: 3, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 5 },
+      13: { wolf: 4, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 5 },
+      14: { wolf: 4, seer: 1, guard: 1, witch: 1, hunter: 1, villager: 6 },
+    },
+    // Thứ tự gọi dậy ban đêm
+    nightOrder: ['guard', 'wolf', 'witch', 'seer'],
+    // Vai đã chết vẫn được gọi dậy (chờ hết giờ) để không ai đoán ra vai nào đã chết
+    callDeadRoles: true,
+    phaseSeconds: 20,             // tối đa mỗi vai thức bao lâu (làm xong sớm thì sang vai sau)
+    phaseOptions: [15, 20, 30, 45],
+    deadRoleSeconds: 6,           // vai đã chết: giả vờ chờ bấy nhiêu giây
+    pauseBetweenMs: 1200,
+    discussionSeconds: 240,
+    discussionOptions: [120, 180, 240, 300, 420],
+    rules: {
+      guardSelf: true,            // Bảo vệ được tự bảo vệ mình
+      guardSameTwice: false,      // được bảo vệ cùng 1 người 2 đêm liền không
+      witchSaveSelf: true,        // Phù thủy được dùng bình cứu cho chính mình
+      witchBothSameNight: false,  // được dùng cả 2 bình trong cùng 1 đêm không
+      hunterShootsWhenPoisoned: false, // Thợ săn bị đầu độc thì không được bắn
+      revealRoleOnDeath: true,    // người chết bị lộ vai
+      firstNightKill: true,       // đêm đầu Sói có được cắn không
+    },
+    points: { win: 3, survive: 1 }, // thắng: +3 · thắng mà còn sống: +1 nữa
+    script: {
+      intro: 'Màn đêm buông xuống. Cả làng hãy nhắm mắt lại.',
+      guard:   { wake: 'Bảo vệ, hãy mở mắt ra, cầm điện thoại và chọn người muốn bảo vệ đêm nay.', sleep: 'Bảo vệ, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      wolf:    { wake: 'Sói, hãy mở mắt ra. Các Sói hãy thống nhất chọn một người để cắn.', sleep: 'Sói, hãy đặt điện thoại xuống và nhắm mắt lại.' },
+      witch:   { wake: 'Phù thủy, hãy mở mắt ra và cầm điện thoại.', sleep: 'Phù thủy, hãy nhắm mắt lại.' },
+      seer:    { wake: 'Tiên tri, hãy mở mắt ra và chọn một người để soi.', sleep: 'Tiên tri, hãy nhắm mắt lại.' },
+      dawn: 'Trời sáng rồi! Cả làng hãy mở mắt ra.',
+      noDeath: 'Đêm qua là một đêm bình yên, không ai chết cả.',
+      deaths: 'Đêm qua, có người đã ra đi:',
+      vote: 'Hết giờ thảo luận. Cả làng hãy bỏ phiếu chọn người bị treo cổ.',
+      hunter: 'Thợ săn đã chết. Thợ săn hãy chọn một người để bắn.',
+      villageWins: 'Toàn bộ Sói đã bị tiêu diệt. Phe Dân làng chiến thắng!',
+      wolfWins: 'Sói đã áp đảo dân làng. Phe Sói chiến thắng!',
+    },
   },
 
   // ---------- Lịch sử ----------

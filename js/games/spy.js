@@ -51,7 +51,9 @@ SCREENS.spySetup = () => {
     <div class="card stack"><h2>Thời gian mỗi ván</h2>
       <div class="seg">${C.roundOptions.map((o) => `<button data-rt="${o}" class="${S.spyRoundSeconds === o ? 'on' : ''}">${o / 60} phút</button>`).join('')}</div>
     </div>
-    <p class="small muted center">${locs.length} địa điểm · còn ${locs.filter((l) => !used.has(l.name)).length} chưa chơi</p>
+    <div class="card"><div class="item" style="background:none;padding:0"><div class="grow"><b>${locs.length} địa điểm</b>
+      <div class="small muted">Còn ${locs.filter((l) => !used.has(l.name)).length} nơi chưa chơi · chơi hết mới lặp lại</div></div>
+      ${used.size ? '<button class="btn sm ghost" id="btnResetLoc">↺ Chơi lại từ đầu</button>' : ''}</div></div>
     <details class="card"><summary><b>Luật chơi nhanh</b></summary>
       <p class="small">Mọi người cùng ở một <b>địa điểm</b> (mỗi người một vai ở đó). Điệp viên không biết địa điểm.</p>
       <p class="small">Lần lượt hỏi nhau về địa điểm: “Ở đây bạn mặc gì?”, “Bạn đến đây lúc mấy giờ?”… Người được hỏi trả lời rồi hỏi người khác. Trả lời đủ để chứng minh mình biết, nhưng đừng để điệp viên đoán ra!</p>
@@ -68,6 +70,11 @@ SCREENS.spySetup = () => {
   });
   $$('[data-rt]').forEach((b) => b.onclick = () => { S.spyRoundSeconds = +b.dataset.rt; save('settings'); re(); });
   $('#btnStart').onclick = spyStart;
+  const rl = $('#btnResetLoc');
+  if (rl) rl.onclick = async () => {
+    if (!await ask(`Coi như chưa chơi địa điểm nào?\n${used.size} địa điểm đã chơi sẽ có thể ra lại.`, 'Đặt lại')) return;
+    D.usedLocations = []; save('usedLocations'); toast('Đã đặt lại: tất cả địa điểm đều chưa chơi'); re();
+  };
 };
 
 function spyStart() {

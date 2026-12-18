@@ -61,5 +61,47 @@ Spa: Kỹ thuật viên, Khách, Lễ tân, Chủ spa, Khách nam, Người làm
 Bể bơi: Cứu hộ, Người học bơi, Huấn luyện viên, Trẻ con, Người bán vé, Người tắm nắng, Vận động viên, Người sợ nước
 Ga tàu điện ngầm: Hành khách, Nhân viên an ninh, Người bán vé, Du khách lạc đường, Lái tàu, Lao công, Người đi làm sớm, Nghệ sĩ đường phố
 Trạm cứu hỏa: Lính cứu hỏa, Chỉ huy, Tài xế xe cứu hỏa, Người báo cháy, Lính mới, Người trực tổng đài, Thợ lặn cứu hộ, Chó nghiệp vụ
+Đồn biên phòng: Bộ đội biên phòng, Chỉ huy đồn, Người dân bản, Kẻ buôn lậu, Chó nghiệp vụ, Người đưa thư, Nhà báo, Khách du lịch lạc đường
+Tiệm bánh mì: Thợ làm bánh, Chủ tiệm, Khách mua sáng, Shipper, Người giao bột, Học sinh, Người bán pate, Khách nước ngoài
+Phòng họp Quốc hội: Đại biểu, Phóng viên, Thư ký, Bảo vệ, Người phiên dịch, Chủ tọa, Kỹ thuật âm thanh, Khách tham quan
+Đám ma: Người nhà, Thầy cúng, Ban nhạc kèn, Khách viếng, Người nấu cỗ, Trẻ con, Hàng xóm, Người chụp ảnh
+Rừng quốc gia: Kiểm lâm, Nhà nghiên cứu, Người đi trekking, Hướng dẫn viên, Người đốn gỗ lậu, Nhiếp ảnh gia, Người dân tộc, Đội cứu hộ
+Hang động: Nhà thám hiểm, Hướng dẫn viên, Du khách, Nhà địa chất, Người chèo thuyền, Nhiếp ảnh gia, Người bán vé, Kẻ đi lạc
+Sân golf: Golf thủ, Caddie, Người chăm cỏ, Doanh nhân, Huấn luyện viên, Người lái xe điện, Phục vụ, Khách mới tập
+Trại hè: Trưởng trại, Học sinh, Huấn luyện viên, Đầu bếp, Y tá, Học sinh nhớ nhà, Người tổ chức trò chơi, Bảo vệ
+Ruộng lúa mùa gặt: Nông dân, Người lái máy gặt, Trẻ con, Người mang cơm, Thương lái, Người phơi lúa, Nhiếp ảnh gia, Người chăn trâu
+Làng chài: Ngư dân, Vợ ngư dân, Người bán cá, Thợ sửa lưới, Trẻ con, Thương lái, Du khách, Người đóng thuyền
+Nhà tù: Quản giáo, Phạm nhân, Luật sư, Người thăm nuôi, Bác sĩ, Đầu bếp, Phạm nhân mới, Giám đốc trại
+Tòa án: Thẩm phán, Luật sư, Bị cáo, Nhân chứng, Thư ký, Công an, Người dự khán, Nhà báo
+Bưu điện: Nhân viên bưu điện, Người gửi hàng, Người nhận thư, Shipper, Bảo vệ, Người dán tem, Người hỏi đường, Chủ shop online
+Tiệm sửa xe máy: Thợ sửa xe, Chủ tiệm, Khách xe hỏng, Thợ học việc, Người bán phụ tùng, Người vá săm, Khách chờ, Người rửa xe
+Hồ bơi khách sạn: Cứu hộ, Khách nghỉ dưỡng, Phục vụ quầy bar, Trẻ con, Người tắm nắng, Nhân viên dọn dẹp, Cặp đôi, Huấn luyện viên bơi
+Phòng livestream bán hàng: Người livestream, Trợ lý, Quay phim, Người đóng gói, Chủ shop, Người mẫu, Người trả lời bình luận, Shipper
+Cửa hàng tiện lợi: Thu ngân, Khách mua mì, Học sinh, Shipper, Quản lý ca, Người xếp hàng lên kệ, Người say, Bảo vệ
+Bến phà: Người lái phà, Người bán vé, Người đi xe máy, Người bán bánh, Tài xế xe tải, Du khách, Người bán vé số, Cảnh sát giao thông
+Lễ hội đền: Thủ từ, Người đi lễ, Người bán vàng mã, Đội múa rồng, Du khách, Người xin chữ, Ban tổ chức, Người bán đồ chơi
+Show thực tế truyền hình: Thí sinh, Giám khảo, MC, Đạo diễn, Quay phim, Khán giả, Người hâm mộ, Thợ trang điểm
+Concert ca nhạc: Ca sĩ, Fan cuồng, Bảo vệ, Kỹ thuật âm thanh, Vũ công, Người bán lightstick, Quản lý ca sĩ, Phóng viên
+Studio chụp ảnh cưới: Nhiếp ảnh gia, Cô dâu, Chú rể, Thợ trang điểm, Người chỉnh váy, Chủ studio, Trợ lý ánh sáng, Phụ huynh
+Phòng thí nghiệm: Nhà khoa học, Trợ lý nghiên cứu, Sinh viên, Bảo vệ, Chuột bạch, Thanh tra, Kỹ thuật viên, Giáo sư
+Nhà máy: Công nhân, Quản đốc, Kỹ sư, Bảo vệ, Tài xế xe nâng, Kiểm tra chất lượng, Đầu bếp căng tin, Công nhân mới
+Giàn khoan dầu: Kỹ sư, Công nhân khoan, Đầu bếp, Bác sĩ, Phi công trực thăng, Giám sát, Thợ lặn, Nhân viên an toàn
+Tàu hỏa tốc hành Bắc Nam: Hành khách, Nhân viên toa, Người bán xe đẩy, Trưởng tàu, Cụ già, Sinh viên về quê, Du khách balo, Lái tàu
+Khu vui chơi trong trung tâm thương mại: Trẻ con, Phụ huynh, Nhân viên đổi xu, Người gắp thú, Bảo vệ, Người bán bắp rang, Game thủ, Nhân viên kỹ thuật
+Siêu xe triển lãm: Người mẫu, Nhân viên bán xe, Đại gia, Nhiếp ảnh gia, Bảo vệ, Người xem chụp ảnh, Phóng viên, Giám đốc showroom
+Phòng cưới: Cô dâu, Chú rể, Mẹ chồng, Bạn thân cô dâu, Thợ trang điểm, Người trang trí, Phù dâu, Nhiếp ảnh gia
+Câu lạc bộ võ thuật: Võ sư, Học viên, Học viên mới, Trọng tài, Phụ huynh, Vận động viên thi đấu, Lễ tân, Bác sĩ thể thao
+Sân bóng mini: Cầu thủ phủi, Chủ sân, Trọng tài, Người bán nước, Thủ môn, Cổ động viên, Người đặt kèo, Người nhặt bóng
+Trường lái xe: Thầy dạy lái, Học viên, Học viên run tay, Người chấm thi, Bảo vệ, Lễ tân, Người bán hồ sơ, Thợ sửa xe
+Tiệm xăm: Thợ xăm, Khách xăm lần đầu, Chủ tiệm, Người xỏ khuyên, Người đi cùng, Lễ tân, Thợ học việc, Khách xóa hình xăm
+Viện dưỡng lão: Cụ ông, Cụ bà, Điều dưỡng, Bác sĩ, Con cháu đến thăm, Đầu bếp, Tình nguyện viên, Quản lý
+Đường hầm bí mật: Kẻ đào tẩu, Kẻ trộm, Lính gác, Nhà khảo cổ, Người lạc đường, Thợ mỏ, Hồn ma, Nhà báo điều tra
+Căn cứ quân sự: Đại tá, Binh nhì, Lính gác, Bác sĩ quân y, Đầu bếp, Phi công, Lính thông tin, Lính mới
+Phi thuyền người ngoài hành tinh: Người ngoài hành tinh, Con người bị bắt cóc, Thuyền trưởng, Nhà khoa học, Robot, Phi công, Lính gác, Kẻ trốn vé
+Thị trấn miền Tây sông nước: Người bán trái cây trên ghe, Du khách, Người chèo xuồng, Ngư dân, Người làm kẹo dừa, Trẻ con, Hướng dẫn viên, Người hát đờn ca tài tử
+Phố cổ Hội An: Người bán đèn lồng, Du khách, Thợ may, Người chèo thuyền, Người bán cao lầu, Nhiếp ảnh gia, Hướng dẫn viên, Người bán bánh mì
+Đỉnh Fansipan: Người leo núi, Porter, Hướng dẫn viên, Nhân viên cáp treo, Du khách, Nhiếp ảnh gia, Người bán đồ ăn, Người dân tộc
+Chợ nổi Cái Răng: Người bán trái cây, Du khách, Người chèo thuyền, Người bán hủ tiếu, Thương lái, Nhiếp ảnh gia, Trẻ con, Hướng dẫn viên
+Văn phòng công chứng: Công chứng viên, Người mua nhà, Người bán nhà, Môi giới, Thư ký, Luật sư, Người làm chứng, Bảo vệ
 Tiệc sinh nhật: Nhân vật chính, Khách mời, Người cầm bánh, Trẻ con, Người chụp ảnh, Bố mẹ, Người tổ chức tiệc, Chú hề
 `;

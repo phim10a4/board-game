@@ -72,6 +72,8 @@ SCREENS.onSetup = () => {
       <div class="item"><div class="grow"><b>Đọc kịch bản bằng giọng nói</b></div>
         <label class="switch"><input type="checkbox" id="swVoice" ${S.voiceOn ? 'checked' : ''}><span></span></label></div>
       <div class="small muted">${voiceNote}</div>
+      <div><b>Tốc độ đọc</b></div>
+      ${voiceRateSeg()}
       <button class="btn sm ghost" id="btnTestVoice">🔊 Nghe thử</button>
     </div>
     <details class="card"><summary><b>Luật chơi nhanh</b></summary>
@@ -96,7 +98,8 @@ SCREENS.onSetup = () => {
   $$('[data-ph]').forEach((b) => b.onclick = () => { S.onPhaseSeconds = +b.dataset.ph; save('settings'); re(); });
   $$('[data-ds]').forEach((b) => b.onclick = () => { S.onDiscussionSeconds = +b.dataset.ds; save('settings'); re(); });
   $('#swVoice').onchange = (e) => { S.voiceOn = e.target.checked; save('settings'); };
-  $('#btnTestVoice').onclick = () => Voice.speak('Xin chào, tôi là quản trò. Màn đêm buông xuống.', true);
+  bindVoiceRate();
+  $('#btnTestVoice').onclick = () => Voice.speak(VOICE_SAMPLE, true);
   $('#btnStart').onclick = onStart;
 };
 

@@ -271,6 +271,7 @@ details[open] summary { margin-bottom: 8px; }
 
 /* ---------- Trò mới: Ma Sói Một Đêm & Ai là Điệp viên? ---------- */
 .gamecard.g-night { background: linear-gradient(135deg, #2a2350, #1e222b); border-color: #43397a; }
+.gamecard.g-ww { background: linear-gradient(135deg, #3a2a12, #1e222b); border-color: #6b4f1f; }
 .gamecard.g-spy { background: linear-gradient(135deg, #4a1a24, #1e222b); border-color: #6e2a37; }
 
 /* Màn đêm: nền tối hẳn để người mở mắt không bị lộ do ánh sáng màn hình */
