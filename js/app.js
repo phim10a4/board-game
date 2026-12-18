@@ -369,7 +369,7 @@ SCREENS.home = () => {
       <button class="btn" id="mPlayers"><span>👥</span>Người chơi (${activePlayers().length}/${D.players.length})</button>
       <button class="btn" id="mWords"><span>📚</span>Bộ từ</button>
       <button class="btn" id="mHistory"><span>🏆</span>Lịch sử & điểm</button>
-      <button class="btn" id="mSettings"><span>⚙️</span>Cài đặt</button>
+      <button class="btn ${Upd.available ? 'has-dot' : ''}" id="mSettings"><span>⚙️</span>Cài đặt</button>
     </div>
     ${installEvt ? `<button class="btn ghost block" id="btnInstall">📲 Cài vào màn hình chính</button>` : ''}
     <p class="muted small center">Sắp có: Ma Sói đầy đủ</p>
@@ -639,6 +639,11 @@ SCREENS.settings = () => {
     <div class="card stack"><h2>Ma Sói</h2>
       ${sw('voiceOn', 'Giọng đọc quản trò', Voice.supported() ? (Voice.hasVietnamese() ? 'Dùng giọng tiếng Việt có sẵn trên máy' : 'Máy chưa có giọng tiếng Việt · cài trong Cài đặt › Chuyển văn bản thành giọng nói') : 'Trình duyệt không hỗ trợ đọc to')}
     </div>
+    <div class="card stack"><h2>Phiên bản</h2>
+      <div class="item"><div class="grow"><b>Đang dùng bản ${esc(CONFIG.version)}</b>
+        <div class="small muted">${Upd.available ? '🔴 Có bản mới đã tải sẵn, bấm nút dưới để cập nhật' : 'App tự chạy offline; có mạng thì kiểm tra để lấy bản mới'}</div></div></div>
+      <button class="btn ${Upd.available ? 'primary' : 'ghost'}" id="btnUpdate">🔄 Kiểm tra bản cập nhật</button>
+    </div>
     <div class="card stack"><h2>Dữ liệu</h2>
       <button class="btn ghost" id="btnExport">⬇️ Sao lưu ra file</button>
       <button class="btn ghost" id="btnImport">⬆️ Khôi phục từ file</button>
@@ -669,6 +674,7 @@ SCREENS.settings = () => {
     try { Store.importJSON(text); } catch (err) { tell('File không hợp lệ.'); return; }
     loadData(); toast('Đã khôi phục dữ liệu'); go('home');
   };
+  $('#btnUpdate').onclick = (e) => checkForUpdate(e.currentTarget);
   $('#btnWipe').onclick = async () => {
     if (!await ask('Xóa TOÀN BỘ dữ liệu?\nNgười chơi, bộ từ đã sửa, lịch sử, cài đặt đều mất.', 'Xóa hết', 'bad')) return;
     Store.wipe(); loadData(); toast('Đã xóa'); go('home');
@@ -1402,28 +1408,94 @@ function boot() {
   go('home');
   registerSW();
 }
-// Chạy offline: service worker lưu sẵn app. Có bản mới thì hỏi người dùng cập nhật.
+// Chạy offline: service worker lưu sẵn app.
+// Bản mới KHÔNG tự hiện thông báo: người dùng tự kiểm tra ở Cài đặt › Phiên bản.
+// App chỉ âm thầm kiểm tra lúc mở và đánh dấu chấm đỏ ở nút Cài đặt nếu có bản mới.
+const Upd = {
+  reg: null,
+  available: false,
+  supported() { return 'serviceWorker' in navigator && location.protocol !== 'file:'; },
+  // Hỏi một service worker xem nó là bản nào
+  versionOf(worker) {
+    return new Promise((resolve) => {
+      if (!worker) { resolve(null); return; }
+      const ch = new MessageChannel();
+      const t = setTimeout(() => resolve(null), 3000);
+      ch.port1.onmessage = (e) => { clearTimeout(t); resolve(e.data); };
+      worker.postMessage('VERSION', [ch.port2]);
+    });
+  },
+  // Chờ bản mới tải xong (trạng thái installed)
+  waitInstalled(worker, ms = 30000) {
+    return new Promise((resolve) => {
+      if (!worker) { resolve(null); return; }
+      if (worker.state === 'installed') { resolve(worker); return; }
+      const t = setTimeout(() => resolve(null), ms);
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed') { clearTimeout(t); resolve(worker); }
+        if (worker.state === 'redundant') { clearTimeout(t); resolve(null); }
+      });
+    });
+  },
+  // Kiểm tra trên mạng. Trả về { worker, version } nếu có bản mới, null nếu đang mới nhất. Lỗi mạng thì ném lỗi.
+  async check() {
+    if (!this.reg) this.reg = await navigator.serviceWorker.getRegistration();
+    if (!this.reg) throw new Error('chưa cài');
+    if (!this.reg.waiting) {
+      await this.reg.update();
+      const w = this.reg.installing ? await this.waitInstalled(this.reg.installing) : null;
+      if (!w && !this.reg.waiting) { this.setAvailable(false); return null; }
+    }
+    const worker = this.reg.waiting;
+    if (!worker || !navigator.serviceWorker.controller) { this.setAvailable(false); return null; }
+    this.setAvailable(true);
+    return { worker, version: await this.versionOf(worker) };
+  },
+  setAvailable(v) {
+    this.available = v;
+    const b = $('#mSettings'); if (b) b.classList.toggle('has-dot', v);
+  },
+  apply(worker) {
+    Store.flush();
+    this.reloading = true;
+    worker.postMessage('SKIP_WAITING');
+  },
+};
 function registerSW() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  if (!Upd.supported()) return;
   // Chỉ tải lại khi đang chạy bản cũ và người dùng bấm "Cập nhật" (lần cài đầu tiên thì không)
   const hadController = !!navigator.serviceWorker.controller;
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
-  navigator.serviceWorker.register('sw.js').then((reg) => {
-    const offer = (worker) => {
-      if (!worker || !navigator.serviceWorker.controller) return;
-      const bar = document.createElement('div');
-      bar.className = 'update-bar';
-      bar.innerHTML = '<span>Có bản cập nhật mới</span><button class="btn sm primary">Cập nhật</button>';
-      bar.querySelector('button').onclick = () => { Store.flush(); worker.postMessage('SKIP_WAITING'); };
-      document.body.appendChild(bar);
-    };
-    if (reg.waiting) offer(reg.waiting);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if ((hadController || Upd.reloading) && !reloaded) { reloaded = true; location.reload(); }
+  });
+  // updateViaCache 'none': luôn hỏi máy chủ bản sw.js mới nhất, không dùng bản trình duyệt nhớ tạm
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    Upd.reg = reg;
+    if (reg.waiting && navigator.serviceWorker.controller) Upd.setAvailable(true);
     reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w && w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+      Upd.waitInstalled(reg.installing).then((w) => { if (w && navigator.serviceWorker.controller) Upd.setAvailable(true); });
     });
   }).catch(() => {});
+  // App mở lại từ nền (không tải lại trang) thì cũng âm thầm hỏi bản mới, tối đa 1 lần / 30 phút
+  let lastCheck = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !Upd.reg || !navigator.onLine || Date.now() - lastCheck < 30 * 60 * 1000) return;
+    lastCheck = Date.now(); Upd.reg.update().catch(() => {});
+  });
+}
+async function checkForUpdate(btn) {
+  if (!Upd.supported()) { tell('Bản đang chạy không cài dạng app nên không cần cập nhật: chỉ cần tải lại trang.'); return; }
+  if (!navigator.onLine) { tell('Cần kết nối mạng để kiểm tra bản cập nhật.'); return; }
+  const label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '⏳ Đang kiểm tra…';
+  let res = null;
+  try { res = await Upd.check(); }
+  catch (e) { btn.disabled = false; btn.innerHTML = label; tell('Không kiểm tra được. Kiểm tra lại kết nối mạng rồi thử lại.'); return; }
+  btn.disabled = false; btn.innerHTML = label;
+  if (!res) { toast(`✅ Bạn đang dùng bản mới nhất (${CONFIG.version})`); return; }
+  const ok = await ask(`<b>Có bản mới${res.version ? ' ' + esc(res.version) : ''}</b>\nBạn đang dùng bản ${esc(CONFIG.version)}.\nCập nhật ngay? App sẽ tải lại trong giây lát, người chơi, lịch sử và ván đang chơi dở vẫn được giữ.`, 'Cập nhật');
+  if (ok) { btn.disabled = true; btn.innerHTML = '⏳ Đang cập nhật…'; Upd.apply(res.worker); }
 }
 // Chờ các file trò chơi (js/games/*.js) nạp xong rồi mới khởi động
 document.addEventListener('DOMContentLoaded', boot);

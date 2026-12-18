@@ -268,12 +268,6 @@ details[open] summary { margin-bottom: 8px; }
 }
 
 /* Thanh báo có bản cập nhật */
-.update-bar {
-  position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--safe-bottom)); z-index: 150;
-  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; justify-content: space-between;
-  background: #2a2350; border: 1px solid var(--accent); border-radius: 14px; padding: 10px 12px 10px 16px;
-  box-shadow: 0 8px 28px rgba(0,0,0,.45);
-}
 
 /* ---------- Trò mới: Ma Sói Một Đêm & Ai là Điệp viên? ---------- */
 .gamecard.g-night { background: linear-gradient(135deg, #2a2350, #1e222b); border-color: #43397a; }
@@ -298,3 +292,7 @@ details[open] summary { margin-bottom: 8px; }
 .loc-grid.pick { max-height: none; }
 .loc-grid.pick button { min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1px solid #333a48; background: var(--card2); color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
 .loc-grid.pick button:active { transform: scale(.97); }
+
+/* Chấm đỏ báo có bản cập nhật (nút Cài đặt ở trang chủ) */
+.btn.has-dot { position: relative; }
+.btn.has-dot::after { content: ''; position: absolute; top: 10px; right: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 3px var(--card); }

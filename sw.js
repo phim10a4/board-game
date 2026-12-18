@@ -1,6 +1,6 @@
 /* Service worker: lưu sẵn toàn bộ app để chạy offline.
  * Mỗi lần phát hành bản mới: tăng VERSION (khớp CONFIG.version) để máy người chơi nhận bản mới. */
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const CACHE = 'party-games-' + VERSION;
 const ASSETS = [
   './',
@@ -32,8 +32,11 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Người dùng bấm "Cập nhật" trên app
-self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
+// App hỏi phiên bản (để báo "Có bản mới x.y.z") và lệnh cập nhật khi người dùng bấm "Cập nhật"
+self.addEventListener('message', (e) => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data === 'VERSION' && e.ports[0]) e.ports[0].postMessage(VERSION);
+});
 
 // Ưu tiên bản đã lưu (nhanh, chạy offline); không có thì lấy từ mạng
 self.addEventListener('fetch', (e) => {
