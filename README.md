@@ -1,0 +1,39 @@
+# Party Games
+
+App trò chơi nhóm, chuyền tay một điện thoại, app làm quản trò. Chạy offline, cài được ra màn hình chính (PWA). Giao diện tiếng Việt, nền tối.
+
+**Đang có:** Undercover và Heads Up.
+**Sắp làm:** Ma Sói Một Đêm (có giọng đọc quản trò), Spyfall, Ma Sói đầy đủ.
+
+## Chạy thử trên máy tính
+
+```bash
+python3 -m http.server 8000
+```
+
+Mở trình duyệt vào `http://localhost:8000`. Phải chạy qua máy chủ như trên thì service worker (phần giúp chạy offline) mới hoạt động. Mở thẳng file `index.html` thì không.
+
+## Đăng lên GitHub Pages
+
+Vào repo → **Settings → Pages**, chọn **Deploy from a branch**, nhánh `main`, thư mục `/ (root)`. Sau đó mở link Pages trên điện thoại rồi chọn **Thêm vào màn hình chính**.
+
+## Cấu trúc
+
+| File | Nội dung |
+|---|---|
+| `js/config.js` | **Khối CONFIG:** toàn bộ luật, tham số, điểm số, thời gian. Muốn chỉnh luật thì sửa ở đây. |
+| `js/words.js` | Kho từ mặc định: 1.506 cặp Undercover trong 61 chủ đề. Nguyên tắc soạn từ ở `docs/BO-TU.md`. |
+| `js/storage.js` | Bộ nhớ tập trung: mọi dữ liệu nằm trong một khối duy nhất của app. |
+| `js/app.js` | Giao diện và logic các màn hình, các game. |
+| `css/style.css` | Giao diện tối. |
+| `sw.js` | Lưu sẵn app để chạy offline. **Tăng `VERSION` mỗi lần phát hành.** |
+| `mockups/` | Ảnh chụp các màn hình. |
+
+## Dữ liệu
+
+Mọi thứ đều lưu ngay trên máy, không có máy chủ, không gửi gì lên mạng. Dữ liệu gồm người chơi, kho từ đã sửa, lịch sử, bảng điểm, cài đặt và tiến độ chống lặp từ.
+
+Tất cả nằm gọn trong **một khối** (`party-games`). Màn Cài đặt có các nút sao lưu ra file, khôi phục từ file và xóa sạch.
+
+- **Bản cài từ trình duyệt (PWA):** dữ liệu thuộc về trình duyệt chứ không thuộc về app. Gỡ app khỏi màn hình chính thì dữ liệu chưa chắc đã bị xóa. Muốn xóa hẳn thì dùng nút *Xóa toàn bộ dữ liệu* trong app.
+- **Bản Android đóng gói bằng Capacitor (dự kiến):** dữ liệu nằm trong vùng riêng của app, gỡ app là mất sạch theo.
