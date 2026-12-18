@@ -237,3 +237,40 @@ table.score tr.top td { color: #ffd76a; font-weight: 800; }
 .tilt-meter i { position: absolute; top: 0; bottom: 0; width: 6px; background: var(--accent); left: 50%; }
 
 .sep { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 0; }
+
+/* ---------- Trải nghiệm: chuyển màn mượt, chạm nhanh ---------- */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+#app.enter > *:not(.hu-screen) { animation: fadeUp .22s ease-out both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #app.enter > * { animation: none; } }
+.btn, .chip, .iconbtn, .gamecard, .item { transition: transform .08s ease, filter .08s ease, background .15s ease; }
+.btn:focus-visible, .iconbtn:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.iconbtn:disabled { opacity: .3; pointer-events: none; }
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details[open] summary { margin-bottom: 8px; }
+
+/* Thứ tự nói (Undercover) */
+.order { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 10px; font-size: 15px; }
+.order span { background: var(--bg2); border: 1px solid var(--line); padding: 4px 9px; border-radius: 999px; }
+.order span.first { background: rgba(124,92,255,.25); border-color: var(--accent); font-weight: 700; }
+.order i { color: var(--muted); font-style: normal; }
+#ucTime { cursor: pointer; user-select: none; }
+
+/* Nút "Đã nhớ" sáng lên khi đã xem xong */
+.reveal-pad + .btn:not(:disabled) { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,92,255,.0); } 50% { box-shadow: 0 0 0 6px rgba(124,92,255,.35); } }
+
+/* Heads Up: máy dựng đứng vẫn hiển thị ngang */
+@media (orientation: portrait) {
+  .hu-screen { inset: auto; top: 0; left: 100vw; width: 100vh; height: 100vw; transform-origin: top left; transform: rotate(90deg); }
+  .hu-word { font-size: clamp(40px, 11vh, 110px); }
+}
+
+/* Thanh báo có bản cập nhật */
+.update-bar {
+  position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--safe-bottom)); z-index: 150;
+  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  background: #2a2350; border: 1px solid var(--accent); border-radius: 14px; padding: 10px 12px 10px 16px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.45);
+}

@@ -42,25 +42,8 @@ function parsePairs(text) {
 const parseWords = (text) => unique(String(text).split('\n').map((l) => l.trim()).filter(Boolean));
 
 /* ---------------------------------------------------------------------
- * 2. LƯU TRỮ (localStorage)
+ * 2. DỮ LIỆU — đọc/ghi qua bộ nhớ tập trung Store (js/storage.js)
  * ------------------------------------------------------------------- */
-const Store = {
-  get(key, def) {
-    try {
-      const v = localStorage.getItem(CONFIG.storagePrefix + key);
-      return v == null ? clone(def) : JSON.parse(v);
-    } catch (e) { return clone(def); }
-  },
-  set(key, val) {
-    try { localStorage.setItem(CONFIG.storagePrefix + key, JSON.stringify(val)); }
-    catch (e) { toast('Không lưu được dữ liệu (bộ nhớ đầy?)'); }
-  },
-  del(key) { localStorage.removeItem(CONFIG.storagePrefix + key); },
-  allKeys() {
-    return Object.keys(localStorage).filter((k) => k.startsWith(CONFIG.storagePrefix)).map((k) => k.slice(CONFIG.storagePrefix.length));
-  },
-};
-
 function defaultUcTopics() {
   return DEFAULT_UNDERCOVER_TOPICS.map((t) => ({ id: t.id, name: t.name, pairs: parsePairs(t.pairs).pairs }));
 }
@@ -87,6 +70,7 @@ const newSession = () => ({ id: uid(), startedAt: Date.now() });
 // D = toàn bộ dữ liệu của app
 const D = {};
 function loadData() {
+  Store.load();
   D.players = Store.get('players', []);
   D.settings = { ...CONFIG.defaults, ...Store.get('settings', {}) };
   D.ucTopics = Store.get('ucTopics', null);
@@ -213,7 +197,7 @@ function timerClass(s) { return s <= 0 ? 'timer end' : s <= CONFIG.timer.warnLas
  * 5. GIAO DIỆN CHUNG: render, hộp thoại, thông báo, bấm-giữ-để-xem
  * ------------------------------------------------------------------- */
 const app = () => $('#app');
-function render(html) { app().innerHTML = html; const b = $('#btnBack'); if (b) b.onclick = () => nav.back && nav.back(); }
+function render(html) { const el = app(); el.innerHTML = html; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); const b = $('#btnBack'); if (b) b.onclick = () => nav.back && nav.back(); }
 function topbar(title, right = '') {
   return `<div class="topbar"><button class="iconbtn" id="btnBack" aria-label="Quay lại">‹</button><h1>${title}</h1>${right}</div>`;
 }
@@ -341,6 +325,7 @@ SCREENS.home = () => {
   render(`
     <div class="hero"><div class="logo">🎉</div><h1>${esc(CONFIG.appName)}</h1><div class="muted">Chuyền tay một máy · chơi offline</div></div>
     ${cur ? `<button class="btn good block" id="btnResume">▶ Chơi tiếp ván ${curName} đang dở</button>` : ''}
+    ${!D.players.length ? `<div class="card stack center"><div style="font-size:32px">👋</div><b>Chào mừng!</b><div class="muted small">Thêm tên các bạn chơi một lần, lần sau app nhớ sẵn.</div><button class="btn primary" id="btnOnboard">+ Thêm người chơi</button></div>` : ''}
     <div class="gamecard" id="gUC"><div class="emoji">🕵️</div><div><h3>Undercover</h3><p>${CONFIG.undercover.minPlayers}–${CONFIG.undercover.maxPlayers} người · ai là kẻ có từ khác?</p></div></div>
     <div class="gamecard alt" id="gHU"><div class="emoji">🤳</div><div><h3>Heads Up</h3><p>${CONFIG.headsUp.minPlayers}+ người · áp máy lên trán, đoán từ</p></div></div>
     <div class="menu-grid">
@@ -359,6 +344,7 @@ SCREENS.home = () => {
   $('#mHistory').onclick = () => go('history');
   $('#mSettings').onclick = () => go('settings');
   if (cur) $('#btnResume').onclick = () => resumeGame(cur);
+  const ob = $('#btnOnboard'); if (ob) ob.onclick = () => go('players');
   if (installEvt) $('#btnInstall').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; go('home'); };
 };
 
@@ -610,15 +596,15 @@ SCREENS.settings = () => {
       <button class="btn ghost" id="btnImport">⬆️ Khôi phục từ file</button>
       <input type="file" id="fileImport" accept="application/json,.json" class="hidden">
       <button class="btn bad" id="btnWipe">Xóa toàn bộ dữ liệu</button>
+      <div class="small muted">Mọi dữ liệu nằm gọn trong một bộ nhớ riêng của app, chỉ trên máy này (${Store.sizeKB()} KB). Không gửi lên mạng.</div>
     </div>
-    <p class="muted small center">${esc(CONFIG.appName)} v${esc(CONFIG.version)} · dữ liệu chỉ lưu trên máy này</p>
+    <p class="muted small center">${esc(CONFIG.appName)} v${esc(CONFIG.version)}</p>
   `);
   $$('[data-set]').forEach((el) => el.onchange = () => { S[el.dataset.set] = el.checked; save('settings'); if (el.dataset.set === 'soundOn' && el.checked) Sound.go(); });
   $$('[data-seg]').forEach((el) => el.onclick = () => { S[el.dataset.seg] = +el.dataset.v; save('settings'); go('settings'); });
   $('#btnTilt').onclick = () => go('tiltTest');
   $('#btnExport').onclick = () => {
-    const data = {}; Store.allKeys().forEach((k) => { if (k !== 'current') data[k] = Store.get(k, null); });
-    const blob = new Blob([JSON.stringify({ app: 'party-games', version: CONFIG.version, data }, null, 1)], { type: 'application/json' });
+    const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
     const a = document.createElement('a');
     const d = new Date();
     a.href = URL.createObjectURL(blob);
@@ -629,19 +615,15 @@ SCREENS.settings = () => {
   $('#btnImport').onclick = () => $('#fileImport').click();
   $('#fileImport').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try {
-      const json = JSON.parse(await f.text());
-      if (json.app !== 'party-games' || !json.data) throw new Error('bad');
-      if (!await ask('Khôi phục dữ liệu từ file?\nDữ liệu hiện tại sẽ bị thay thế.', 'Khôi phục', 'bad')) return;
-      Store.allKeys().forEach((k) => Store.del(k));
-      Object.entries(json.data).forEach(([k, v]) => Store.set(k, v));
-      loadData(); toast('Đã khôi phục dữ liệu'); go('home');
-    } catch (err) { tell('File không hợp lệ.'); }
+    let text;
+    try { text = await f.text(); JSON.parse(text); } catch (err) { tell('File không hợp lệ.'); return; }
+    if (!await ask('Khôi phục dữ liệu từ file?\nDữ liệu hiện tại sẽ bị thay thế.', 'Khôi phục', 'bad')) return;
+    try { Store.importJSON(text); } catch (err) { tell('File không hợp lệ.'); return; }
+    loadData(); toast('Đã khôi phục dữ liệu'); go('home');
   };
   $('#btnWipe').onclick = async () => {
     if (!await ask('Xóa TOÀN BỘ dữ liệu?\nNgười chơi, bộ từ đã sửa, lịch sử, cài đặt đều mất.', 'Xóa hết', 'bad')) return;
-    Store.allKeys().forEach((k) => Store.del(k));
-    loadData(); toast('Đã xóa'); go('home');
+    Store.wipe(); loadData(); toast('Đã xóa'); go('home');
   };
 };
 
@@ -807,6 +789,7 @@ function ucStart() {
   const C = CONFIG.undercover;
   const players = activePlayers();
   const comp = ucComposition(players.length);
+  if (players.length < C.minPlayers || players.length > C.maxPlayers || !ucCompValid(players.length, comp)) { go('ucSetup'); return; }
   const pool = ucPool();
   if (!pool.length) { tell('Kho từ Undercover đang trống.'); return; }
   // Chống lặp: chỉ bốc trong các cặp chưa chơi; hết cả kho mới quay vòng
@@ -867,6 +850,12 @@ SCREENS.ucPeek = (pid) => {
 };
 
 let ucTimer = null;
+// Thứ tự nói: bắt đầu từ người nói trước, đi theo vòng (thứ tự danh sách), bỏ người đã loại
+function ucSpeakingOrder() {
+  const alive = UC.players.filter((p) => p.alive);
+  const k = alive.findIndex((p) => p.id === UC.starter);
+  return [...alive.slice(k), ...alive.slice(0, k)];
+}
 SCREENS.ucPlay = () => {
   nav.back = confirmQuitGame;
   const starter = UC.players.find((p) => p.id === UC.starter);
@@ -876,7 +865,8 @@ SCREENS.ucPlay = () => {
   render(`
     ${topbar(`Vòng ${UC.round}`, `<button class="iconbtn" id="btnPeek" title="Xem lại từ">👁</button>`)}
     ${compBadges(UC.comp)}
-    <div class="card"><div style="font-size:18px">🎤 <b>${esc(starter.name)}</b> nói trước, rồi lần lượt theo vòng.</div>
+    <div class="card"><div style="font-size:18px">🎤 <b>${esc(starter.name)}</b> nói trước</div>
+      <div class="order">${ucSpeakingOrder().map((p, i) => `<span class="${i === 0 ? 'first' : ''}">${i + 1}. ${esc(p.name)}</span>`).join('<i>›</i>')}</div>
       <div class="small muted" style="margin-top:6px">Mỗi người nói 1 câu mô tả từ của mình. Xong thì tranh luận và bỏ phiếu.</div></div>
     <div class="card stack">
       <div class="timer" id="ucTime">${fmtTime(debate)}</div>
@@ -898,6 +888,7 @@ SCREENS.ucPlay = () => {
     if (ucTimer.running) { ucTimer.pause(); startBtn.textContent = '▶ Tiếp tục'; }
     else { ucTimer.start(); startBtn.textContent = '⏸ Tạm dừng'; }
   };
+  timeEl.onclick = () => startBtn.click();
   $('#tAdd').onclick = () => { ucTimer.add(30); startBtn.disabled = false; if (!ucTimer.running) startBtn.textContent = '▶ Tiếp tục'; };
   $('#tReset').onclick = () => { ucTimer.reset(debate); startBtn.disabled = false; startBtn.textContent = '▶ Bắt đầu tranh luận'; };
   $('#btnQuit').onclick = confirmQuitGame;
@@ -1259,7 +1250,11 @@ SCREENS.huPlay = () => {
   $('#huOk').onclick = () => mark(true);
   $('#huPass').onclick = () => mark(false);
   // Chạm vào nửa màn hình (ngoài nút)
-  wordEl.addEventListener('click', (e) => { mark(e.clientX > window.innerWidth / 2); });
+  wordEl.addEventListener('click', (e) => {
+    // Máy dựng đứng thì màn chơi được xoay ngang bằng CSS: nửa "phải" nằm ở nửa dưới
+    const portrait = window.innerHeight > window.innerWidth;
+    mark(portrait ? e.clientY > window.innerHeight / 2 : e.clientX > window.innerWidth / 2);
+  });
   const stopTilt = listenTilt((r) => mark(r === 'ok'));
   onLeave(() => { stopTilt(); timer.stop(); });
   // Đếm ngược 3-2-1
@@ -1357,8 +1352,29 @@ function boot() {
   loadData();
   document.title = CONFIG.appName;
   go('home');
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  registerSW();
+}
+// Chạy offline: service worker lưu sẵn app. Có bản mới thì hỏi người dùng cập nhật.
+function registerSW() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  // Chỉ tải lại khi đang chạy bản cũ và người dùng bấm "Cập nhật" (lần cài đầu tiên thì không)
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const offer = (worker) => {
+      if (!worker || !navigator.serviceWorker.controller) return;
+      const bar = document.createElement('div');
+      bar.className = 'update-bar';
+      bar.innerHTML = '<span>Có bản cập nhật mới</span><button class="btn sm primary">Cập nhật</button>';
+      bar.querySelector('button').onclick = () => { Store.flush(); worker.postMessage('SKIP_WAITING'); };
+      document.body.appendChild(bar);
+    };
+    if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w && w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+    });
+  }).catch(() => {});
 }
 boot();

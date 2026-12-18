@@ -5,10 +5,14 @@
  * ===================================================================== */
 const CONFIG = {
   appName: 'Party Games',
-  version: '1.0.0',
+  version: '1.1.0',
 
-  // Tiền tố khóa lưu dữ liệu trên máy (đổi đi = xóa trắng dữ liệu cũ)
-  storagePrefix: 'pg1.',
+  // Bộ nhớ: toàn bộ dữ liệu nằm trong MỘT khối, xem js/storage.js
+  storage: {
+    key: 'party-games',     // tên khối dữ liệu (đổi đi = app như mới cài)
+    schemaVersion: 1,
+    writeDelayMs: 300,      // gom nhiều thay đổi liên tiếp thành 1 lần ghi
+  },
 
   // ---------- Cài đặt mặc định (người dùng đổi được trong màn Cài đặt) ----------
   defaults: {
